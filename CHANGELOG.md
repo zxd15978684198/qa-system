@@ -1,3 +1,26 @@
+## v0.6.3 — 2026-12-01
+
+### 补上「连真库」的集成测试（用户质疑：能起容器为什么不用真实库）
+
+之前 `test_schema_provider.py` 用 `LABELS` 自己造 snapshot 去测 `LABELS`，两边同源，
+所以 5 个字段名全错也测不出来。现在补两个**只连真实库**的文件：
+
+- `tests/test_schema_real.py`（5 条）：`load_snapshot()` 读真库 → 逐表比字段集合、总数 25、
+  提示词里不出现臆造字段（`role`/`action_type`/`action_time`/`duration`）、`reader` 写库报 1142。
+- `tests/test_e2e_real.py`（6 条）：真库 + 真模型跑 PRD §8 的 S1/S2/S3，
+  断言 `db/expected.json` 的实测数字（7 行/首行 3300、7 个日期点、8 个学科）、
+  写操作被拒、非数据问题响应不含 `sql` 键、真响应恰好 12 键。
+
+### 规范
+
+- `AGENTS.md` 新增 **R-9**：涉及真实库的断言必须连真库；只跑 `-m "not integration"` 不算验收。
+- §6 验收命令拆成「单元（秒级）」与「全量（含集成）」两条。
+
+### 验证
+
+- `pytest -q` → **132 passed**（含 21 条集成）。
+- `pytest -q -m "not integration"` → 111 passed（1.28 s）。
+
 ## v0.6.2 — 2026-12-01
 
 ### 修 `schema_labels.py` 的 5 个字段名（真实缺陷）
