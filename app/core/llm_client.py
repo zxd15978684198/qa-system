@@ -60,14 +60,16 @@ def _extract_json(text: str) -> dict:
     return payload
 
 
-def _prompt(question: str, error: str | None) -> list[dict]:
+def _prompt(question: str, error: str | None, schema: str = "") -> list[dict]:
     rules = (
         "只输出一个 JSON 对象，不要解释。\n"
         '成功：{"success":true,"sql":"<MySQL 查询>","tables":["表名"],"brief":"一句话中文说明",'
         '"assumed":["你在条件不明时做的假设"]}\n'
         '失败：{"success":false,"message":"原因"}\n'
-        "规则：只能生成只读 SELECT；表只有 doc、app_user、search_log、user_behavior；"
-        "不要自己加 LIMIT；与文献数据无关的问题回 success:false。"
+        "规则：只能生成只读 SELECT；不要自己加 LIMIT；与文献数据无关的问题回 success:false。\n"
+        "**只能使用下面列出的表和字段，字段名必须逐字照抄，不许臆造（如 created_at、discipline 都不存在）**：\n"
+        f"{schema}\n"
+        "**口径提示**：`doc.downloads` 是文献自身的累计下载量（整数列），问「下载量」时直接用它，不要去 `user_behavior` 里数行为条数；`user_behavior.behavior_type` 的取值是中文（下载/收藏/检索/浏览），不是 download/favorite；`doc.subject` 是学科列，没有 discipline 列。"
     )
     user = f"问题：{question}"
     if error:
@@ -75,7 +77,7 @@ def _prompt(question: str, error: str | None) -> list[dict]:
     return [{"role": "system", "content": rules}, {"role": "user", "content": user}]
 
 
-def ask(question: str, error: str | None = None) -> tuple[dict, dict]:
+def ask(question: str, error: str | None = None, schema: str = "") -> tuple[dict, dict]:
     """返回 (payload, tokens)。tokens 只含 input/output 两个键。"""
     if settings.stub_mode or not settings.api_key:
         payload = _stub(question)
@@ -86,14 +88,19 @@ def ask(question: str, error: str | None = None) -> tuple[dict, dict]:
     url = settings.base_url.rstrip("/") + "/chat/completions"
     body = {
         "model": settings.model,
-        "messages": _prompt(question, error),
+        "messages": _prompt(question, error, schema),
         "temperature": 0,
     }
     try:
         resp = httpx.post(
             url,
             json=body,
-            headers={"Authorization": f"Bearer {settings.api_key}"},
+            headers={
+                "Authorization": f"Bearer {settings.api_key}",
+                # 网关按 UA 做风控：httpx 默认 UA 会被 403（error code: 1010），
+                # 实测 curl/8.5.0 可通（见 docs/poc/POC-04-model.md）
+                "User-Agent": "curl/8.5.0",
+            },
             timeout=settings.llm_timeout_s,
         )
         resp.raise_for_status()

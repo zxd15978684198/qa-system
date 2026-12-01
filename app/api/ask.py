@@ -51,11 +51,12 @@ def _error(code: str, detail: str, started: float, retried: bool, reason: str | 
 def ask(req: AskRequest, request: Request) -> dict:
     started = time.perf_counter()
     snapshot = request.app.state.snapshot
+    schema_text = snapshot.to_prompt_text()
     sid = req.session_id or f"s-{uuid.uuid4().hex[:8]}"
     retried = False
 
     try:
-        payload, tokens = llm_client.ask(req.question)
+        payload, tokens = llm_client.ask(req.question, schema=schema_text)
     except llm_client.ModelOutputInvalid as exc:
         return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried)
 
@@ -90,7 +91,7 @@ def ask(req: AskRequest, request: Request) -> dict:
             retried = True
             log.info("执行失败，回灌重试一次：%s", last_error)
             try:
-                payload, tokens = llm_client.ask(req.question, error=last_error)
+                payload, tokens = llm_client.ask(req.question, error=last_error, schema=schema_text)
             except llm_client.ModelOutputInvalid as exc:
                 return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried)
             if not payload.get("success"):

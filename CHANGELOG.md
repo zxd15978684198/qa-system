@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## v0.5.0 — 2026-12-01
+
+POC-04 真模型稳定性完成（用户提供 key 后）。**5/5 通过**，但暴露三个真问题。
+
+- **网关按 UA 风控**：`httpx` 默认 UA 被 `HTTP 403`（`error code: 1010`），改 `curl/8.5.0` 后 200。`app/core/llm_client.py` 固定该 UA。
+- **提示词缺 schema**：原 `_prompt` 只给表名不给字段，模型臆造 `created_at`/`discipline`，三句全被闸门拒。新增 `SchemaSnapshot.to_prompt_text()`，`ask.py` 传入。
+- **口径错误**：模型把「下载量」理解成 `user_behavior` 里 `behavior_type='download'` 的条数，而真实值是中文（下载/收藏/检索/浏览），`doc.downloads` 才是累计下载量。提示词补口径段后 S1 从 0 行变 7 行。
+- **延迟方差 5 倍**（6.9–35.0 s）：`LLM_TIMEOUT_S` 12 → **40**；总预算 60 → **75 s**，并规定「重试仅在首次 < 20 s 时进行」。技术文档 §3 D2、§4.1、§7、§8、§9、§11 与 PRD NFR-1/A8/RK-2 同步。
+- **成本口径改实测**：NFR-4 由 `[推导]` 1.9k in / 130 out 改为 `[实测]` 320 in / 970 out（中位数，方差 6 倍）。
+- 新增 `docs/poc/POC-04-model.md`。
+
 ## v0.4.0 — 2026-12-01
 
 POC-02 / POC-03 / POC-05 并行完成（三个 subagent，文件所有权隔离，无越界）。

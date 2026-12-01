@@ -11,8 +11,8 @@
 | 02 审计 | ⏭ 跳过 | 无（无参考源码，对标结论见技术文档 §13） | — |
 | 03 设计 | ✅ 完成 | `docs/spec/技术设计文档-智能问数系统.md`（485 行） | — |
 | 04 POC 计划 | ✅ 完成 | `docs/poc/Phase0_PoC_Plan.md` | — |
-| 04 POC 执行 | 🔶 进行中（4/5） | `docs/poc/POC-01-loop.md`、`POC-02-guard.md`、`POC-03-limits.md`、`POC-05-frontend.md` | 仅剩 POC-04（无 key） |
-| G0 闸门 | ⬜ 未通过 | — | 等 5 份 POC 记录 |
+| 04 POC 执行 | ✅ 完成（5/5） | 五份 `docs/poc/POC-0*.md` | — |
+| G0 闸门 | 🔶 待评 | — | 五份记录齐全，需逐条打勾 |
 | 05 施工 P0–P7 | ⬜ 未开始 | `app/`、`frontend/` | 等 G0 |
 
 ## POC 进度
@@ -22,7 +22,7 @@
 | POC-01 端到端最小闭环 | ✅ 完成 | 能 | `docs/poc/POC-01-loop.md` |
 | POC-02 闸门零误杀零漏杀 | ✅ 完成 | 能（44 条样本：21 放 / 23 拒，误杀 0、漏杀 0；修复前误杀 2） | `docs/poc/POC-02-guard.md` |
 | POC-03 只读账号与超时 | ✅ 完成 | 能（3024 于 10.07 s 拿到；1142 拿到；截断 1500→1000 正确） | `docs/poc/POC-03-limits.md` |
-| POC-04 真模型输出稳定性 | ⛔ 阻塞 | — | 无 key |
+| POC-04 真模型输出稳定性 | ✅ 完成 | 能（5/5 可解析可执行；三句端到端 7/7/8 行） | `docs/poc/POC-04-model.md` |
 | POC-05 前端 proxy 与图表 | ✅ 完成 | 能（`npm run build` 765 ms；proxy 拿到 `chart.type=line`；四种分支渲染正确） | `docs/poc/POC-05-frontend.md` |
 
 ## 阻塞清单

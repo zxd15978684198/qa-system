@@ -46,6 +46,14 @@ class SchemaSnapshot:
     def label(self, table: str, column: str) -> str:
         return LABELS.get(table.lower(), {}).get(column.lower(), column)
 
+    def to_prompt_text(self) -> str:
+        """给模型看的表结构：`表(字段, 字段)` 一行一表，字段名逐字来自 information_schema。"""
+        lines = []
+        for table in sorted(self.tables):
+            cols = ", ".join(sorted(self.tables[table]))
+            lines.append(f"- {table}({cols})")
+        return "\n".join(lines)
+
 
 def connect():
     """唯一建连入口（供 schema_provider 与 executor 复用同一份参数）。"""
