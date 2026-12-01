@@ -63,6 +63,13 @@ def _extract_json(text: str) -> dict:
         raise ModelOutputInvalid(f"JSON 解析失败：{exc}") from exc
     if not isinstance(payload, dict) or "success" not in payload:
         raise ModelOutputInvalid("JSON 缺少 success 字段")
+    # C2 ②③：success:true 时 sql 必须是非空字符串；success:false 时 message 必须给
+    if payload["success"]:
+        sql = payload.get("sql")
+        if not isinstance(sql, str) or not sql.strip():
+            raise ModelOutputInvalid("success:true 但 sql 不是非空字符串")
+    elif not str(payload.get("message") or "").strip():
+        raise ModelOutputInvalid("success:false 但没给 message")
     return payload
 
 

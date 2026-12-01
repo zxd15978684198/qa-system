@@ -19,8 +19,8 @@ LABELS: dict[str, dict[str, str]] = {
         "id": "用户ID",
         "name": "姓名",
         "org": "机构",
-        "role": "角色",
-        "ip": "登录IP",
+        "user_type": "用户类型",
+        "register_time": "注册时间",
     },
     "search_log": {
         "id": "检索ID",
@@ -34,10 +34,10 @@ LABELS: dict[str, dict[str, str]] = {
     "user_behavior": {
         "id": "行为ID",
         "user_id": "用户ID",
+        "behavior_type": "行为类型",
         "target_id": "目标文献ID",
-        "action_type": "行为类型",
-        "action_time": "行为时间",
-        "duration": "停留秒数",
+        "ip": "来源IP",
+        "create_time": "行为时间",
     },
 }
 

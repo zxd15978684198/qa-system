@@ -33,7 +33,7 @@ class Settings:
     row_limit: int = int(_env("ROW_LIMIT", "1000"))
     max_self_retry: int = int(_env("MAX_SELF_RETRY", "1"))
     exec_timeout_ms: int = int(_env("EXEC_TIMEOUT_MS", "10000"))
-    llm_timeout_s: float = float(_env("LLM_TIMEOUT_S", "12"))
+    llm_timeout_s: float = float(_env("LLM_TIMEOUT_S", "40"))
 
 
 settings = Settings()

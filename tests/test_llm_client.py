@@ -1,4 +1,4 @@
-"""C2 模型输出契约：6 类畸形必拒 + 3 类包裹必剥（技术文档 §4.2）。
+"""C2 模型输出契约：6 类畸形必拒（另加 2 条 sql 校验）+ 3 类包裹必剥（技术文档 §4.2）。
 
 不联网：monkeypatch `httpx.post` 与 `settings`（frozen dataclass，用 replace 造副本）。
 """
@@ -49,6 +49,8 @@ MALFORMED = [
     ("null", "null"),
     ("截断的 JSON", '{"success": true, "sql": "SELECT title FROM doc"'),
     ("缺 success 字段", '{"sql": "SELECT title FROM doc"}'),
+    ("success 但 sql 为空", '{"success": true, "sql": ""}'),
+    ("success 但 sql 不是字符串", '{"success": true, "sql": 123}'),
 ]
 
 

@@ -53,6 +53,21 @@ def test_prompt_text_contains_chinese_labels():
     assert "学科" in text
 
 
+def test_labels_match_real_schema():
+    """标签表的键必须与 db/init.sql 的真实字段名逐字一致。
+
+    只比总数是不够的：两边都是 25 时，字段名全错也发现不了（真实踩过）。
+    """
+    expected = {
+        "doc": {"id", "title", "authors", "subject", "publish_year", "downloads", "citations"},
+        "app_user": {"id", "name", "org", "user_type", "register_time"},
+        "search_log": {"id", "user_id", "keyword", "search_type", "result_count", "search_time", "channel"},
+        "user_behavior": {"id", "user_id", "behavior_type", "target_id", "ip", "create_time"},
+    }
+    for table, cols in expected.items():
+        assert set(LABELS[table]) == cols, f"{table} 字段名与 db/init.sql 不一致"
+
+
 def test_snapshot_is_frozen():
     """快照不可变：启动期取一次，运行期不许被改（R-2 的配套约束）。"""
     snap = _snapshot()

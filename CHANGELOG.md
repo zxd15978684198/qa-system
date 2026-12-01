@@ -1,3 +1,30 @@
+## v0.6.2 — 2026-12-01
+
+### 修 `schema_labels.py` 的 5 个字段名（真实缺陷）
+
+`LABELS` 里 `app_user` 写的是 `role`/`ip`、`user_behavior` 写的是 `action_type`/`action_time`/`duration`，与 `db/init.sql` 的真实字段名对不上：
+
+| 表 | 错的键 | 真实字段 |
+| --- | --- | --- |
+| `app_user` | `role` | `user_type` |
+| `app_user` | `ip` | `register_time` |
+| `user_behavior` | `action_type` | `behavior_type` |
+| `user_behavior` | `action_time` | `create_time` |
+| `user_behavior` | `duration` | `ip` |
+
+**为什么之前没被发现**：`load_snapshot()` 只比 `field_count`，两边都是 25 就放行。已改为**逐表比字段集合**，缺一个、多一个都让启动失败；并补 `test_labels_match_real_schema` 把 4 张表的字段名钉死。
+
+### 其他三处对齐
+
+- `llm_client._extract_json` 补 C2 ②③：`success:true` 时 `sql` 必须是非空字符串、`success:false` 时必须给 `message`（各补 1 条用例）。
+- `config.py` 的 `llm_timeout_s` 默认值 12 → **40**，与 `.env`、`db/expected.json`、技术文档 §9 NFR-1 一致。
+- 技术文档 §4.5 补上 `bar` 的行数门槛（≤ 20），此前只写在代码里。
+
+### 验证
+
+- `pytest -q` → **121 passed**。
+- 重启后端后三句端到端仍为 7 / 7 / 8 行，图表 bar / line / bar。
+
 ## v0.6.1 — 2026-12-01
 
 ### 补齐 §5 模块树缺的四个测试文件

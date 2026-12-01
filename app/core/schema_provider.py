@@ -87,9 +87,17 @@ def load_snapshot() -> SchemaSnapshot:
         tables.setdefault(str(table).lower(), set()).add(str(column).lower())
     snap = SchemaSnapshot({k: frozenset(v) for k, v in tables.items()})
     log.info("schema snapshot: %s tables / %s fields", len(snap.tables), snap.field_count)
-    if snap.field_count != FIELD_COUNT:
-        # 标签表与真实库不一致 → 直接让启动失败，别带着错标签上线
-        raise RuntimeError(
-            f"字段数与标签表不一致：库 {snap.field_count} vs 标签 {FIELD_COUNT}"
-        )
+    # 只比总数是不够的：两边都是 25 时，字段名全错也发现不了（真实踩过）。
+    # 逐表比字段集合，缺一个、多一个都让启动失败。
+    problems: list[str] = []
+    if set(snap.tables) != set(LABELS):
+        problems.append(f"表不一致：库 {sorted(snap.tables)} vs 标签 {sorted(LABELS)}")
+    for table in sorted(set(snap.tables) & set(LABELS)):
+        db_cols, label_cols = set(snap.tables[table]), set(LABELS[table])
+        if db_cols != label_cols:
+            missing = sorted(db_cols - label_cols)
+            extra = sorted(label_cols - db_cols)
+            problems.append(f"{table}: 标签缺 {missing}，标签多 {extra}")
+    if problems:
+        raise RuntimeError("标签表与真实库不一致 → " + "；".join(problems))
     return snap
