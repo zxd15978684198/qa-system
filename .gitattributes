@@ -1,0 +1,8 @@
+# 冻结文件的字节必须跨平台一致：`db/init.sql` 的 sha256 是在 LF 下算的
+# （R-4 / AGENTS.md §3）。这两个后缀禁止换行转换，否则 `sha256sum -c` 会在
+# Windows 检出后失败，看起来像"文件被改过"。
+*.sql    -text
+*.sha256 -text
+
+# 其余文本文件统一 LF，避免 diff 噪音
+* text=auto eol=lf
