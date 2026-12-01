@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v0.2.1 — 2026-12-01
+
+自检发现并修掉三处**规范自己违规**的问题：
+
+- `db/init.sha256` 原来只存哈希、没有文件名，`sha256sum -c` 永远报 `no properly formatted checksum lines found`（等于 R-4 的发现方式从未能工作）→ 改成标准 `hash  init.sql` 一行；已用 `git clone` 到临时目录复验通过。
+- 新增 `.gitattributes`（`*.sql -text`、`*.sha256 -text`）：Windows 下 `core.autocrlf` 会把 `init.sql` 改成 CRLF，sha256 立刻失效。
+- 改 `AGENTS.md` 三处措辞使其自洽：① §6「没有任何数字允许出现」→ 只禁**验收期望值**，时间盒与样本条数是过程参数；② §12 同步；③ §5 P1「读 25 字段」换成「读全部字段」（原文是验收数字，违反自己的规则）；④ G0 清单的 `grep app/` 在 `app/` 尚不存在时会报错，加 `2>/dev/null` 并注明此时自动通过。
+
 ## v0.2.0 — 2026-12-01
 
 按《通用项目开发提示词模板》的七步结构改造流程骨架（借骨架，不照搬轮次）。

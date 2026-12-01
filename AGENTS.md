@@ -1,7 +1,7 @@
 # AGENTS.md — 执行规范
 
 > 适用本仓库所有自动化改动。版本 v0.2.0（2026-12-01）。改动历史见 `CHANGELOG.md`。
-> **本文不重复 PRD 与技术文档的任何内容**：数字、字段名、错误码、阈值都只在 `docs/spec/` 里，这里只做三件事——分派、约束、验证。
+> **本文不重复 PRD 与技术文档的任何内容**：数字、字段名、错误码、阈值只在 `docs/spec/` 与 `db/expected.json` 里，这里只做三件事——分派、约束、验证。
 
 ---
 
@@ -92,7 +92,7 @@ POC 阶段的三条纪律（与上表同等效力）：
 - [ ] 结论只出现「能」或「不能」，没有「部分能」（部分能 = 不能，写清差在哪）；
 - [ ] 写「不能」的，已写明推翻了技术文档哪条决策、替代方案是什么；
 - [ ] `db/expected.json` 的数字与 POC-4 实测一致；
-- [ ] `git status` 干净，且 `grep -rn "spike" app/` 为空（沙箱没混进主线）；
+- [ ] `git status` 干净，且 `grep -rn "spike" app/ 2>/dev/null` 为空（`app/` 还没建时这条自动通过；沙箱没混进主线）；
 - [ ] `docs/IMPLEMENTATION_STATUS.md` 的 POC 表五行都有结论。
 
 ---
@@ -104,7 +104,7 @@ POC 阶段的三条纪律（与上表同等效力）：
 | 步 | 干什么 | 完成判据在哪 |
 | --- | --- | --- |
 | P0 | compose + 只读账号 + 配置 + `/api/health` | PRD §8 AC-0/C 类 + 技术文档 §2.2 |
-| P1 | `SchemaProvider`（读 25 字段 + 中文标签） | 技术文档 §5、§2.2 |
+| P1 | `SchemaProvider`（读全部字段与中文标签） | 技术文档 §5、§2.2 |
 | P2 | `sql_guard`（六道闸门） | 技术文档 §4.3 C3 |
 | P3 | `prompt_builder` + `llm_client` | 技术文档 §4.2 C2、§6 |
 | P4 | `executor`（限流、超时、截断、类型映射） | 技术文档 §4.4 C4 |
@@ -134,7 +134,7 @@ curl -s localhost:8000/api/health
 curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' -d '{"question":"2024 年下载量前 10 的文献"}'
 ```
 
-期望值写在 `db/expected.json` 与 PRD §8；**没有任何数字允许出现在本文件里**。
+期望值写在 `db/expected.json` 与 PRD §8。**验收期望值（行数、字段数、图表取值、错误码、超时阈值）一律不许写进本文件**；本文件里出现的数字只允许是过程参数（时间盒、样本条数、跑几次）。
 
 ---
 
@@ -191,6 +191,6 @@ curl -s -X POST localhost:8000/api/ask -H 'Content-Type: application/json' -d '{
 
 ## 12. 本文件的边界
 
-- 本文件不含需求、不含接口细节、不含数字。
+- 本文件不含需求、不含接口细节、不含验收期望值。
 - 发现本文件与 `docs/spec/` 冲突：以 `docs/spec/` 为准，并报告本文件需要修。
 - 改本文件需在 `CHANGELOG.md` 记一行原因。
