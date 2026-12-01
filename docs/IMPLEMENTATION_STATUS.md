@@ -13,7 +13,20 @@
 | 04 POC 计划 | ✅ 完成 | `docs/poc/Phase0_PoC_Plan.md` | — |
 | 04 POC 执行 | ✅ 完成（5/5） | 五份 `docs/poc/POC-0*.md` | — |
 | G0 闸门 | ✅ 通过（2026-12-01） | 见下方 G0 打勾表 | — |
-| 05 施工 P0–P7 | ⬜ 未开始 | `app/`、`frontend/` | 等 G0 |
+| 05 施工 P0–P7 | 🟡 进行中（P0–P7 主干已通，见下） | `app/`（15 个模块）、`frontend/`（8 个文件） | 无 |
+
+## 施工进度（P0–P7）
+
+| 步 | 状态 | 证据 |
+| --- | --- | --- |
+| P0 compose + 只读账号 + `/api/health` | ✅ | `curl /api/health` → `{"db":true,"model":true,"demo_data":false}` |
+| P1 `SchemaProvider` | ✅ | 启动期读 25 字段；`schema_labels.py` 25 条中文标签 |
+| P2 `sql_guard` 六道闸门 | ✅ | `tests/test_sql_guard.py` + `test_sql_guard_samples.py`（44 条样本 0 误杀 0 漏杀） |
+| P3 `prompt_builder` + `llm_client` | ✅ | `app/core/prompt_builder.py`；POC-04 真模型 5/5 |
+| P4 `executor` | ✅ | `tests/test_executor_limits.py`（3024 / 1142 / 截断 / 类型映射） |
+| P5 `/api/ask` 编排 + 自修复一次 | ✅ | 三句端到端 7/7/8 行；`retried` 字段在响应里 |
+| P6 `chart_selector` | ✅ | 三句分别得 bar / line / bar |
+| P7 前端四件 | ✅ | `npm run build` 通过；Playwright 实测折线图与柱状图渲染正常 |
 
 ## POC 进度
 
