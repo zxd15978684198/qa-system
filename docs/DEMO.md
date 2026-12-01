@@ -135,6 +135,14 @@ docker compose down -v && docker compose up -d
 bash scripts/precheck.sh
 ```
 
+**服务会自己提醒**：后端启动时跑 `check_demo_window()`，点数不足 7 会在日志里打 WARNING 并给出重导命令。
+它**不会自动重导**——清库是破坏性操作，必须由人决定。启动日志长这样：
+
+```
+INFO  app.core.schema_provider 演示数据窗口正常：最近 7 天 7 个日期点（2026-11-25 ~ 2026-12-01）
+WARNING app.core.schema_provider 演示数据窗口已衰减：最近 7 天只有 4 个日期点（…）。重导命令：docker compose down -v && docker compose up -d
+```
+
 ---
 
 ## 7 录制清单
