@@ -10,9 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import ask as ask_api
 from app.api import health as health_api
+from app.core import logging as asklog
 from app.core.schema_provider import load_snapshot
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+asklog.setup()
 log = logging.getLogger(__name__)
 
 

@@ -1,3 +1,22 @@
+## v0.6.0 — 2026-12-01
+
+### 模块补齐（对齐技术文档 §5 模块树）
+
+- 新增 `app/core/errors.py`：5 个错误码 → 中文文案、6 个闸门 reason → 说明；`ask.py` 不再内联 `ERROR_CODES`。
+- 新增 `app/core/prompt_builder.py`：system 五段（规则 / schema / 口径 / few-shot / 问句+上轮错误）集中在此，`llm_client` 只负责发请求。
+- 新增 `app/core/logging.py`：JSON 行日志（`event=ask`，含 `question/sql/ok/error_code/elapsed_ms/retried/row_count`），`main.py` 启动时 `asklog.setup()`。
+- 前端按 §5 拆成组件：`components/{AskForm,ResultTable,ChartCard,DebugBar}.vue` + `api/client.js` + `types.js`；`App.vue` 只做布局与状态（379 → 254 行，不再直接 import echarts）。
+
+### 验证
+
+- `pytest -q` → 88 passed。
+- 日志实测：`{"ts": "2026-12-01T20:20:30+08:00", "event": "ask", ... "row_count": 7}`。
+- 前端 `npm run build` 通过；Playwright 实测经 proxy 提问，折线图与表格正常渲染。
+
+### 文档
+
+- 技术文档 §5 模块树改为与实际文件一致（`*.js` 而非 `*.ts`；测试文件补 `test_sql_guard_samples.py`、`test_executor_limits.py`、`test_ask_flow.py`）。
+
 # CHANGELOG
 
 ## v0.5.0 — 2026-12-01

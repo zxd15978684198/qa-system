@@ -14,35 +14,44 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from app.config import settings
-from app.core import chart_selector, executor, llm_client, sql_guard
+from app.core import chart_selector, errors, executor, llm_client, sql_guard
+from app.core import logging as asklog
 
 log = logging.getLogger(__name__)
 router = APIRouter()
-
-ERROR_CODES = {
-    "NOT_DATA_QUESTION": "这不是一个可以查询文献数据的问题",
-    "SQL_REJECTED": "生成的 SQL 未通过只读检查",
-    "SQL_EXEC_FAILED": "SQL 执行失败",
-    "MODEL_OUTPUT_INVALID": "模型没有按要求返回结构",
-    "TIMEOUT": "查询超时",
-}
-
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     session_id: str | None = None
 
 
-def _error(code: str, detail: str, started: float, retried: bool, reason: str | None = None) -> dict:
+def _error(
+    code: str,
+    detail: str,
+    started: float,
+    retried: bool,
+    reason: str | None = None,
+    question: str = "",
+) -> dict:
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    asklog.ask_line(
+        question=question,
+        sql=None,
+        ok=False,
+        error_code=code,
+        elapsed_ms=elapsed_ms,
+        retried=retried,
+        row_count=None,
+    )
     return {
         "ok": False,
         "error": {
             "code": code,
             "reason": reason or code,
-            "message": ERROR_CODES.get(code, "未知错误"),
+            "message": errors.message_for(code),
             "detail": detail,
         },
-        "elapsed_ms": int((time.perf_counter() - started) * 1000),
+        "elapsed_ms": elapsed_ms,
         "retried": retried,
     }
 
@@ -58,7 +67,7 @@ def ask(req: AskRequest, request: Request) -> dict:
     try:
         payload, tokens = llm_client.ask(req.question, schema=schema_text)
     except llm_client.ModelOutputInvalid as exc:
-        return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried)
+        return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried, question=req.question)
 
     if not payload.get("success"):
         return _error(
@@ -66,12 +75,13 @@ def ask(req: AskRequest, request: Request) -> dict:
             str(payload.get("message") or "模型判定为非数据问题"),
             started,
             retried,
+            question=req.question,
         )
 
     sql = str(payload.get("sql") or "")
     guard = sql_guard.check(sql, snapshot)
     if not guard.ok:
-        return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason)
+        return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason, req.question)
 
     assumed = [str(a) for a in (payload.get("assumed") or [])]
     if guard.clamped:
@@ -87,25 +97,34 @@ def ask(req: AskRequest, request: Request) -> dict:
             last_error = exc.detail
             if attempt >= settings.max_self_retry:
                 code = "TIMEOUT" if exc.code == "TIMEOUT" else "SQL_EXEC_FAILED"
-                return _error(code, last_error, started, retried)
+                return _error(code, last_error, started, retried, question=req.question)
             retried = True
             log.info("执行失败，回灌重试一次：%s", last_error)
             try:
                 payload, tokens = llm_client.ask(req.question, error=last_error, schema=schema_text)
             except llm_client.ModelOutputInvalid as exc:
-                return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried)
+                return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried, question=req.question)
             if not payload.get("success"):
-                return _error("NOT_DATA_QUESTION", "修正后模型判定为非数据问题", started, retried)
+                return _error("NOT_DATA_QUESTION", "修正后模型判定为非数据问题", started, retried, question=req.question)
             guard = sql_guard.check(str(payload.get("sql") or ""), snapshot)
             if not guard.ok:
-                return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason)
+                return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason, req.question)
 
     assert result is not None  # 走到这里必然有结果
     if result.truncated:
         assumed.append(f"结果超过 {settings.row_limit} 行，已截断")
     chart = chart_selector.choose(result.columns, result.rows)
     brief = str(payload.get("brief") or "")
-    log.info("ask ok: session=%s rows=%s retried=%s", sid, result.row_count, retried)
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    asklog.ask_line(
+        question=req.question,
+        sql=guard.sql,
+        ok=True,
+        error_code=None,
+        elapsed_ms=elapsed_ms,
+        retried=retried,
+        row_count=result.row_count,
+    )
 
     return {
         "ok": True,
@@ -117,7 +136,7 @@ def ask(req: AskRequest, request: Request) -> dict:
         "chart": chart,
         "brief": brief,
         "assumed": assumed,
-        "elapsed_ms": int((time.perf_counter() - started) * 1000),
+        "elapsed_ms": elapsed_ms,
         "tokens": tokens,
         "retried": retried,
     }

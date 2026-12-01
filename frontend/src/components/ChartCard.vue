@@ -1,0 +1,106 @@
+<template>
+  <div v-if="type === 'metric'" class="metric">
+    <div class="metric-num">{{ metricValue }}</div>
+    <div class="metric-label">{{ metricLabel }}</div>
+  </div>
+  <div v-else-if="isChart" class="chart-box">
+    <div ref="el" class="chart-canvas"></div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import * as echarts from 'echarts'
+
+const props = defineProps({
+  type: { type: String, default: 'table' },
+  x: { type: String, default: '' },
+  y: { type: String, default: '' },
+  columns: { type: Array, default: () => [] },
+  rows: { type: Array, default: () => [] },
+  brief: { type: String, default: '' }
+})
+
+const el = ref(null)
+let chart = null
+
+const isChart = computed(() => props.type === 'bar' || props.type === 'line')
+
+function colIndex(name) {
+  return props.columns.findIndex((c) => c.name === name)
+}
+
+const metricValue = computed(() => {
+  if (!props.rows.length) return ''
+  const yi = colIndex(props.y)
+  const row = props.rows[0]
+  const v = yi >= 0 ? row[yi] : row.find((x) => typeof x === 'number')
+  return v === undefined || v === null ? '' : v
+})
+
+const metricLabel = computed(() => {
+  const yi = colIndex(props.y)
+  const c = yi >= 0 ? props.columns[yi] : props.columns[0]
+  return (c && (c.label || c.name)) || ''
+})
+
+function buildOption(type) {
+  const xi = colIndex(props.x)
+  const yi = colIndex(props.y)
+  const xIndex = xi >= 0 ? xi : 0
+  const yIndex = yi >= 0 ? yi : 1
+  const xs = props.rows.map((r) => String(r[xIndex]))
+  const ys = props.rows.map((r) => Number(r[yIndex]))
+
+  return {
+    title: {
+      text: props.brief || '查询结果',
+      left: 'center',
+      textStyle: { fontSize: 14, fontWeight: 'normal' }
+    },
+    tooltip: { trigger: 'axis' },
+    grid: { left: 64, right: 32, top: 52, bottom: 64 },
+    xAxis: {
+      type: 'category',
+      data: xs,
+      axisLabel: { rotate: xs.length > 5 ? 30 : 0 }
+    },
+    yAxis: { type: 'value' },
+    series: [
+      {
+        type,
+        data: ys,
+        smooth: type === 'line',
+        barMaxWidth: 48,
+        symbolSize: 6
+      }
+    ]
+  }
+}
+
+async function render() {
+  await nextTick()
+  if (chart) {
+    chart.dispose()
+    chart = null
+  }
+  if (!isChart.value || !el.value) return
+  chart = echarts.init(el.value)
+  chart.setOption(buildOption(props.type))
+}
+
+watch(() => [props.type, props.rows, props.x, props.y], render, { immediate: true })
+
+function onResize() {
+  if (chart) chart.resize()
+}
+window.addEventListener('resize', onResize)
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  if (chart) {
+    chart.dispose()
+    chart = null
+  }
+})
+</script>
