@@ -26,3 +26,9 @@ Thumbs.db
 # IDE
 .idea/
 *.iml
+
+# pip 临时目录（Windows 上偶尔落在仓库根）
+pip-build-tracker-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/
+pip-unpack-*/

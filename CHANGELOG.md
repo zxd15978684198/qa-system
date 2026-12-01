@@ -1,3 +1,16 @@
+## v0.6.4 — 2026-12-01
+
+### README 与实际对齐
+
+- 新增「怎么跑起来」：`cp .env.example .env` → `docker compose up -d` → `uvicorn` → `npm run dev`，附三句可直接问的话与各自的预期结果。
+- 目录表补 `frontend/`、`tests/`；`spike/` 说明改为「一次性探测脚本」。
+- 「当前进度」表从「全部未开始」改为实况：POC 5/5 ✅、G0 ✅、P0–P7 ✅、132 passed、演示视频 ⬜。
+- 常用命令删掉「P0 之后才有 compose 文件」这类过期说明。
+
+### 清理
+
+- `.gitignore` 补 pip 临时目录（`pip-build-tracker-*` 等），并删掉仓库根残留的三个 pip 目录。
+
 ## v0.6.3 — 2026-12-01
 
 ### 补上「连真库」的集成测试（用户质疑：能起容器为什么不用真实库）
