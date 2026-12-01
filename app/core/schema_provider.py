@@ -47,11 +47,18 @@ class SchemaSnapshot:
         return LABELS.get(table.lower(), {}).get(column.lower(), column)
 
     def to_prompt_text(self) -> str:
-        """给模型看的表结构：`表(字段, 字段)` 一行一表，字段名逐字来自 information_schema。"""
+        """给模型看的表结构：`表(字段 中文名, ...)` 一行一表。
+
+        字段名逐字来自 information_schema（模型必须照抄），中文名来自
+        `schema_labels.LABELS`（帮模型理解语义，例如 downloads 是「下载量」）。
+        """
         lines = []
         for table in sorted(self.tables):
-            cols = ", ".join(sorted(self.tables[table]))
-            lines.append(f"- {table}({cols})")
+            parts = []
+            for name in sorted(self.tables[table]):
+                zh = self.label(table, name)
+                parts.append(f"{name} {zh}" if zh and zh != name else name)
+            lines.append(f"- {table}({', '.join(parts)})")
         return "\n".join(lines)
 
 

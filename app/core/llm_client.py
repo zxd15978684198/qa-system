@@ -49,6 +49,11 @@ def _stub(question: str) -> dict:
 
 
 def _extract_json(text: str) -> dict:
+    # C2：模型输出必须是 JSON **对象**。数组（`[{...}]`）不是对象，
+    # 若直接按「首 { 到末 }」剥壳会把数组里的元素误当合法输出。
+    stripped = text.strip()
+    if stripped.startswith("["):
+        raise ModelOutputInvalid("输出是 JSON 数组，契约要求单个对象")
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end <= start:
         raise ModelOutputInvalid("输出里没有 JSON 对象")

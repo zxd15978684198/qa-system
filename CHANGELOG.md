@@ -1,3 +1,22 @@
+## v0.6.1 — 2026-12-01
+
+### 补齐 §5 模块树缺的四个测试文件
+
+- `tests/test_llm_client.py`（11 条）：C2 的 6 类畸形必拒 + 3 类包裹必剥 + `success:false` 透传 + stub 模式。
+- `tests/test_chart_selector.py`（7 条）：C5 的 4 类输入 → `metric/line/bar/table` + 行数超限降级 + `chart` 恰 3 键。
+- `tests/test_schema_provider.py`（6 条）：4 表 25 字段、逐表 7/5/7/6、提示词含全部表名字段名与中文标签、快照不可变。
+- `tests/test_api_contract.py`（6 条）：C1 成功 12 键、失败 4 键 + `error` 4 键、`SQL_REJECTED`/`MODEL_OUTPUT_INVALID`/`NOT_DATA_QUESTION` 三种失败、空问句 422、health 三键。
+
+### 顺带修掉两个真实缺陷
+
+- `llm_client._extract_json`：模型返回 JSON **数组**（`[{...}]`）时，原实现按「首 `{` 到末 `}`」剥壳会把数组元素当合法对象放行 → 现在开头是 `[` 直接抛 `ModelOutputInvalid`（C2 要求输出必须是单个对象）。
+- `schema_provider.SchemaSnapshot.to_prompt_text`：原实现只输出 `表(字段, 字段)`，**中文标签没进提示词**，模型无从知道 `downloads` 是「下载量」→ 现在输出 `表(字段 中文名, ...)`。
+
+### 验证
+
+- `pytest -q` → **118 passed**（原 88）。
+- 重启后端后三句端到端仍为 7 / 7 / 8 行，图表 bar / line / bar。
+
 ## v0.6.0 — 2026-12-01
 
 ### 模块补齐（对齐技术文档 §5 模块树）
