@@ -1,0 +1,44 @@
+{
+  "_source": "docs/spec/技术设计文档-智能问数系统.md §2.2 数据事实表；PRD §8 验收标准。改动本文件必须同步改 §2.2。",
+  "_note": "本文件是验收数字的唯一机器来源。AGENTS.md 不得出现任何数字；测试与探针一律读这里。",
+  "tables": {
+    "doc": 40,
+    "app_user": 15,
+    "search_log": 5760,
+    "user_behavior": 2400
+  },
+  "columns": {
+    "doc": 7,
+    "app_user": 5,
+    "search_log": 7,
+    "user_behavior": 6,
+    "_total": 25
+  },
+  "acceptance": {
+    "S1": {
+      "question": "2024 年下载量前 10 的文献",
+      "row_count": 7,
+      "top_downloads": [3300, 2450, 1560, 980, 950, 870, 860]
+    },
+    "S2": {
+      "question": "最近 7 天每天的检索次数",
+      "window": "DATE(search_time) BETWEEN DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND CURDATE()",
+      "distinct_dates": 7,
+      "rows_sum": 1005,
+      "chart_type": "line"
+    },
+    "S3": {
+      "question": "按学科统计文献数量和平均下载量",
+      "subject_count": 8,
+      "top_subject": "计算机科学",
+      "top_count": 8
+    }
+  },
+  "limits": {
+    "row_limit": 1000,
+    "max_self_retry": 1,
+    "exec_timeout_ms": 10000,
+    "llm_timeout_s": 12,
+    "request_budget_s": 60
+  }
+}
