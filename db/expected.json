@@ -48,7 +48,7 @@
     "row_limit": 1000,
     "max_self_retry": 1,
     "exec_timeout_ms": 10000,
-    "llm_timeout_s": 12,
-    "request_budget_s": 60
+    "llm_timeout_s": 40,
+    "request_budget_s": 75
   }
 }
