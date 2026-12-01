@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## v0.3.0 — 2026-12-01
+
+POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链路（`docs/poc/POC-01-loop.md` 有完整证据）。
+
+- 新增 `compose.yaml`（repo 根）：`mysql:8.0`、`--default-time-zone=+08:00`、`LANG: C.UTF-8`、`--character-set-server=utf8mb4`、端口走 `.env`（本机 3306 被占用，实测用 3307）、挂 `db/init.sql`。
+- 新增 `app/`：`config.py`、`core/{schema_labels,schema_provider,sql_guard,executor,chart_selector,llm_client}.py`、`api/{ask,health}.py`、`main.py`。
+- 新增 `tests/`：闸门 20 条用例 + R-1 行为证据（闸门拒绝时 `executor.run` 未被调用），`pytest -q` → 27 passed。
+- 新增 `requirements.txt`。
+- `AGENTS.md` §1/§4 改为 **walking skeleton** 口径：POC-01 起代码落 `app/`（不再写五个互不相通的探针），桩模型让 POC-01/02/03/05 都不需要 key，模型排到最后（POC-04）。
+- `db/expected.json`：S2 的 `rows_sum: 1005` 删除，改为 `distinct_dates: 7` + 说明——该合计随导入时刻变化（本次实测 1009），按用户 2026-12-01 的决定只断言日期点数。
+- `docs/IMPLEMENTATION_STATUS.md`：阶段表、POC 表（改为 `POC-01…05`）、阻塞与下一步同步。
+
+**POC-01 暴露、需要回填文档的三处**（文档只读，未擅自改）：
+
+1. 导入字符集：缺 `LANG: C.UTF-8` 时 `init.sql` 里的中文会按 cp1252 写入，`HEX` 变成双重编码（`C3A4C2B8C2AD…`）→ 技术文档 §2.3 需补。
+2. 端口：本机 3306 被占用，容器改 3307 → §2.3 需补「端口以 `.env` 为准」。
+3. 闸门误杀：`ORDER BY 别名` 被第 4 道判成 `UNKNOWN_COLUMN`（20 条用例没覆盖）→ §4.3 需补「SELECT 别名集合排除」。
+
 ## v0.2.1 — 2026-12-01
 
 自检发现并修掉三处**规范自己违规**的问题：

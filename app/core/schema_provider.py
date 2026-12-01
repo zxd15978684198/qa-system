@@ -1,0 +1,80 @@
+"""Schema 快照：启动期读一次 `information_schema.columns`（R-2 的唯一例外）。
+
+运行期不连库，只读这份内存快照。
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+
+import pymysql
+
+from app.config import settings
+from app.core.schema_labels import FIELD_COUNT, LABELS
+
+log = logging.getLogger(__name__)
+
+_SQL_COLUMNS = """
+SELECT TABLE_NAME, COLUMN_NAME
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = %s
+ORDER BY TABLE_NAME, ORDINAL_POSITION
+"""
+
+
+@dataclass(frozen=True)
+class SchemaSnapshot:
+    """表 → 字段集合。字段名一律小写。"""
+
+    tables: dict[str, frozenset[str]] = field(default_factory=dict)
+
+    @property
+    def field_count(self) -> int:
+        return sum(len(v) for v in self.tables.values())
+
+    def has_table(self, name: str) -> bool:
+        return name.lower() in self.tables
+
+    def has_column(self, table: str, column: str) -> bool:
+        return column.lower() in self.tables.get(table.lower(), frozenset())
+
+    def any_table_has(self, column: str) -> bool:
+        col = column.lower()
+        return any(col in cols for cols in self.tables.values())
+
+    def label(self, table: str, column: str) -> str:
+        return LABELS.get(table.lower(), {}).get(column.lower(), column)
+
+
+def connect():
+    """唯一建连入口（供 schema_provider 与 executor 复用同一份参数）。"""
+    return pymysql.connect(
+        host=settings.dsn_host,
+        port=settings.dsn_port,
+        user=settings.dsn_user,
+        password=settings.dsn_password,
+        database=settings.db_name,
+        charset="utf8mb4",
+        connect_timeout=5,
+        read_timeout=settings.exec_timeout_ms / 1000 + 5,
+        write_timeout=settings.exec_timeout_ms / 1000 + 5,
+        autocommit=True,
+    )
+
+
+def load_snapshot() -> SchemaSnapshot:
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(_SQL_COLUMNS, (settings.db_name,))
+        rows = cur.fetchall()
+    tables: dict[str, set[str]] = {}
+    for table, column in rows:
+        tables.setdefault(str(table).lower(), set()).add(str(column).lower())
+    snap = SchemaSnapshot({k: frozenset(v) for k, v in tables.items()})
+    log.info("schema snapshot: %s tables / %s fields", len(snap.tables), snap.field_count)
+    if snap.field_count != FIELD_COUNT:
+        # 标签表与真实库不一致 → 直接让启动失败，别带着错标签上线
+        raise RuntimeError(
+            f"字段数与标签表不一致：库 {snap.field_count} vs 标签 {FIELD_COUNT}"
+        )
+    return snap

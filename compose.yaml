@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: qa-mysql
+    # 时区只能靠这里设置；TZ=+08:00 是非法 POSIX 写法，会被忽略（技术文档 §2.3 实测）
+    command: --default-time-zone=+08:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 里设置}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-askdata}
+      TZ: Asia/Shanghai
+      # 初始化导入用的客户端字符集：缺了它会按 latin1/cp1252 读 init.sql，中文变成双重编码
+      LANG: C.UTF-8
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -uroot -p$$MYSQL_ROOT_PASSWORD -Nse 'select 1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s

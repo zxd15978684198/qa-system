@@ -24,7 +24,7 @@
       "question": "最近 7 天每天的检索次数",
       "window": "DATE(search_time) BETWEEN DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND CURDATE()",
       "distinct_dates": 7,
-      "rows_sum": 1005,
+      "note": "每日行数随导入时刻变化（同一天不同时间导入，合计会差几十行），故只断言日期点数，不断言合计。",
       "chart_type": "line"
     },
     "S3": {
