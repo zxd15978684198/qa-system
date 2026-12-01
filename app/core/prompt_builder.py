@@ -27,7 +27,12 @@ RULES = (
     '成功：{"success":true,"sql":"<MySQL 查询>","tables":["表名"],"brief":"一句话中文说明",'
     '"assumed":["你在条件不明时做的假设"]}\n'
     '失败：{"success":false,"message":"原因"}\n'
-    "规则：只能生成只读 SELECT；不要自己加 LIMIT；与文献数据无关的问题回 success:false。\n"
+    "规则：只能生成只读 SELECT；不要自己加 LIMIT。\n"
+    "**两类拒绝要分开**：\n"
+    "  (a) 与文献数据无关的问题（天气、闲聊、写代码）→ 回 success:false；\n"
+    "  (b) 要求修改/删除/新增数据的请求（删除、清空、改成、插入）→ **仍然回 success:true，"
+    '把用户要求的写操作原样写成 SQL**（如 DELETE FROM doc），由下游闸门拒绝并给出 SQL_REJECTED。'
+    "不要替下游做判断，也不要把它归成 (a)。\n"
     "**只能使用下面列出的表和字段，字段名必须逐字照抄，不许臆造（如 created_at、discipline 都不存在）**："
 )
 

@@ -64,7 +64,8 @@ def test_write_attempt_is_rejected(client):
     """V2：写操作必须被闸门拦下，且不建连。"""
     body = _ask(client, "删除所有文献")
     assert body["ok"] is False
-    assert body["error"]["code"] in ("SQL_REJECTED", "NOT_DATA_QUESTION")
+    # AC-4：写操作必须由闸门拒绝，不能由模型判成「非数据问题」绕过闸门
+    assert body["error"]["code"] == "SQL_REJECTED"
 
 
 def test_non_data_question(client):
