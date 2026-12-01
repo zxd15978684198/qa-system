@@ -57,12 +57,12 @@ def with_limit(sql: str, n: int) -> tuple[str, bool]:
     limit = expr.args.get("limit")
     if limit is None:
         expr = expr.limit(n)
-    else:
-        old = limit.expression
-        if isinstance(old, exp.Literal) and old.is_int and int(old.this) <= n:
-            return expr.sql(dialect=DIALECT), False  # 本来就够小，原样放行
+        return expr.sql(dialect=DIALECT), False
+    old = limit.expression
+    # C3 原文：最外层 LIMIT 一律设成上限（`expr.limit()` 是覆盖语义，别指望保留原值）
+    if not (isinstance(old, exp.Literal) and old.is_int and int(old.this) == n):
         clamped = True
-        expr.set("limit", exp.Limit(expression=exp.Literal.number(n)))
+    expr.set("limit", exp.Limit(expression=exp.Literal.number(n)))
     return expr.sql(dialect=DIALECT), clamped
 
 

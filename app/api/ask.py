@@ -74,7 +74,7 @@ def ask(req: AskRequest, request: Request) -> dict:
 
     assumed = [str(a) for a in (payload.get("assumed") or [])]
     if guard.clamped:
-        assumed.append(f"结果已按上限 {settings.row_limit} 行截断")
+        assumed.append(f"已把模型给的行数上限改为 {settings.row_limit}")
 
     result = None
     last_error = ""
@@ -100,6 +100,8 @@ def ask(req: AskRequest, request: Request) -> dict:
                 return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason)
 
     assert result is not None  # 走到这里必然有结果
+    if result.truncated:
+        assumed.append(f"结果超过 {settings.row_limit} 行，已截断")
     chart = chart_selector.choose(result.columns, result.rows)
     brief = str(payload.get("brief") or "")
     log.info("ask ok: session=%s rows=%s retried=%s", sid, result.row_count, retried)

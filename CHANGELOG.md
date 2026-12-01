@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## v0.3.1 — 2026-12-01
+
+用户批准后回填文档（§7 规定文档只读，本次经人工确认）并做契约对齐。
+
+- `docs/spec/技术设计文档-智能问数系统.md`：
+  - §2.2「最近 7 天」去掉合计 1005，改为「不断言合计」并列出两次不同导入的实测（144×5/143/142 与 145/146/145/144/144/143/142）。
+  - §2.3 新增两条实测坑：**初始化导入的客户端字符集**（缺 `LANG: C.UTF-8` 时中文按 cp1252 写入，`HEX` 变 `C3A4C2B8C2AD…`、13 字存成 39 字）与**宿主端口**（3306 常被占用，改 `.env` 不改 compose）。
+  - §1.4 表格同步：挂载路径 `./db/init.sql`、端口由 `.env` 决定、补 `LANG` 与 `--character-set-server`。
+- `db/expected.json`：S1/S3 增 `chart_type`；`_note` 补「时点相关量不写死」。
+- **实现纠偏**：`sql_guard.with_limit` 按 C3 原文改回「最外层 LIMIT 一律替换为上限」（此前保留更小值，属偏离契约），`tests/test_sql_guard.py` 的 `test_small_limit_kept` 改名 `test_small_limit_replaced` 并断言 `LIMIT 1000` + `clamped=True`。
+- `app/api/ask.py`：`assumed` 拆成两句——「已把模型给的行数上限改为 N」与「结果超过 N 行，已截断」。
+- `docs/poc/POC-01-loop.md` 追加「补记 · 同日契约对齐」，说明上文「LIMIT 10 原样保留」已被纠正。
+
 ## v0.3.0 — 2026-12-01
 
 POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链路（`docs/poc/POC-01-loop.md` 有完整证据）。

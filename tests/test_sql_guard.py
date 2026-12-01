@@ -60,11 +60,12 @@ def test_limit_added_when_absent() -> None:
     assert "LIMIT 1000" in result.sql.upper()
 
 
-def test_small_limit_kept() -> None:
+def test_small_limit_replaced() -> None:
+    """C3：原 SQL 自带 limit 5 会被替换成上限，clamped=True。"""
     result = sql_guard.check("SELECT title FROM doc LIMIT 5", snapshot())
     assert result.ok
-    assert result.sql.upper().rstrip().endswith("LIMIT 5"), result.sql
-    assert result.clamped is False
+    assert result.sql.upper().rstrip().endswith("LIMIT 1000"), result.sql
+    assert result.clamped is True
 
 
 def test_big_limit_clamped() -> None:
