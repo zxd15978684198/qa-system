@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 import pymysql
+import sqlglot
 from pymysql.constants import FIELD_TYPE
 
 from app.config import settings
@@ -83,9 +84,27 @@ def _jsonable(value, kind: str):
     return value
 
 
+def _prepare(sql: str) -> str:
+    """给查询加 LIMIT；非查询节点或解析失败时原样交给数据库裁决。
+
+    `with_limit` 只能挂在 `Select`/`Union` 上：sqlglot 的 `Update`/`Delete`/`Create`
+    没有 `.limit()`，硬加会抛 `AttributeError`；`SELECT ... INTO OUTFILE` 则直接解析失败。
+    这两种情况必须把 SQL 原样发给 MySQL——闸门（R-1）已在请求期挡下写语句，这里是第二道
+    防线，让只读账号自己报 1142 / 1227，而不是被本层提前挡掉或崩成 AttributeError。
+    """
+    try:
+        limited, _ = with_limit(sql, settings.row_limit + 1)  # 多取一行，用来看有没有被截断
+    except (sqlglot.errors.SqlglotError, AttributeError, TypeError, ValueError):
+        return sql
+    return limited
+
+
 def run(sql: str, snapshot: SchemaSnapshot | None = None) -> ExecResult:
     started = time.perf_counter()
-    limited, _ = with_limit(sql, settings.row_limit + 1)  # 多取一行，用来看有没有被截断
+    try:
+        limited = _prepare(sql)
+    except Exception as exc:  # noqa: BLE001 - 本层出口只允许 ExecError，别把内部异常漏给 API
+        raise ExecError("SQL_EXEC_FAILED", f"SQL 无法执行：{exc}") from exc
     try:
         with connect() as conn, conn.cursor() as cur:
             cur.execute("SET SESSION max_execution_time = %s", (settings.exec_timeout_ms,))
@@ -96,7 +115,7 @@ def run(sql: str, snapshot: SchemaSnapshot | None = None) -> ExecResult:
         code = exc.args[0] if exc.args else None
         if code == 3024:  # 超过 max_execution_time
             raise ExecError("TIMEOUT", f"查询超过 {settings.exec_timeout_ms} ms 被中断") from exc
-        if code in (1142, 1143):  # 权限不足（写操作 / 越权表）
+        if code in (1142, 1143, 1044, 1227):  # 权限不足（命令/表/列/库/特定权限，如 FILE）
             raise ExecError("SQL_EXEC_FAILED", f"权限不足：{exc.args[-1]}") from exc
         raise ExecError("SQL_EXEC_FAILED", str(exc.args[-1] if exc.args else exc)) from exc
     except pymysql.err.MySQLError as exc:

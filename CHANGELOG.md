@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## v0.4.0 — 2026-12-01
+
+POC-02 / POC-03 / POC-05 并行完成（三个 subagent，文件所有权隔离，无越界）。
+
+- **POC-02 闸门**：44 条真实样本（21 放 / 23 拒），修复前 2 条误杀（同源）、0 漏杀。`app/core/sql_guard.py` 加 `virtual_aliases`（CTE 名 ∪ 派生表别名）并在列检查时跳过。新增 `tests/test_sql_guard_samples.py`（51 用例）、`docs/poc/POC-02-guard.md`。
+- **POC-03 执行**：拿到 errno **3024**（10.07 s 被掐）与 **1142**（写语句以 reader 身份被拒）。修 `app/core/executor.py` 的真 bug——`with_limit` 硬往 `Update`/`Delete` 节点挂 LIMIT 会抛 `AttributeError`，改为非 `Select`/`Union` 原样交给 MySQL 裁决；权限 errno 集合扩为 `(1142,1143,1044,1227)`（`INTO OUTFILE` 实测是 1227）。新增 `tests/test_executor_limits.py`（10 条集成用例）、`docs/poc/POC-03-limits.md`。
+- **POC-05 前端**：`frontend/` 最小 Vue3 + Vite 工程，`npm run build` 成功（vite 8.4.0，765 ms），经 5173 proxy 拿到 `chart.type=line`；Playwright 实测四种 `chart.type` 分支渲染正确。新增 `docs/poc/POC-05-frontend.md`。
+- **文档回填**（经人工确认）：§4.4 超时映射统一为 `TIMEOUT`（原写 `SQL_EXEC_FAILED`）、造错写法改「需 3 表 JOIN」、补权限 errno 1227；§4.3 第 5 档补「CTE 名与派生表别名必须先排除」、用例段加真实样本指针；§4.5 补 `chart.x/y` 取 `columns[].name`；§1.4 补前端依赖实测版本；§9 NFR-4 成本口径改「待 POC-04 实测」。
+- 工程：`.gitignore` 加 `.idea/`；新增 `pytest.ini` 注册 `integration` mark。
+
 ## v0.3.1 — 2026-12-01
 
 用户批准后回填文档（§7 规定文档只读，本次经人工确认）并做契约对齐。

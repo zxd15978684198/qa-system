@@ -90,6 +90,11 @@ def check(sql: str, snapshot: SchemaSnapshot) -> GuardResult:
 
     # 闸门 3：表名白名单（先收全部，再整体减去 CTE 别名）
     cte_aliases = {c.alias_or_name.lower() for c in top.find_all(exp.CTE) if c.alias_or_name}
+    # 派生表别名（`FROM (SELECT …) t`）与 CTE 名一样指向查询体、不是真实表：
+    # 限定列 `t.title` 时不能拿 `t` 去查快照（POC-02 样本 P08 / P11 的误杀）。
+    virtual_aliases = cte_aliases | {
+        sq.alias_or_name.lower() for sq in top.find_all(exp.Subquery) if sq.alias_or_name
+    }
     tables: list[str] = []
     for t in top.find_all(exp.Table):
         name = (t.name or "").lower()
@@ -117,6 +122,9 @@ def check(sql: str, snapshot: SchemaSnapshot) -> GuardResult:
             continue
         prefix = (col.table or "").lower()
         if prefix:
+            if prefix in virtual_aliases:
+                # CTE / 派生表的列由它们各自的 SELECT 负责校验，这里查不到真实表
+                continue
             real = alias_map.get(prefix, prefix)
             if not snapshot.has_table(real):
                 return _fail(Reason.UNKNOWN_TABLE, f"表别名指向未知表：{prefix}")
