@@ -96,3 +96,100 @@ def test_stub_mode_returns_fixed_sql(monkeypatch):
     assert payload["success"] is True
     assert "doc" in payload["sql"]
     assert tokens == {"input": 0, "output": 0}
+
+
+# ---------- 429 限流：必须重试，耗尽后给人话 ----------
+
+
+class _RateLimited:
+    """模拟网关 429。"""
+
+    def raise_for_status(self):
+        raise llm_client.httpx.HTTPStatusError(
+            "Client error '429 Too Many Requests'",
+            request=llm_client.httpx.Request("POST", "https://example/chat/completions"),
+            response=llm_client.httpx.Response(429),
+        )
+
+    def json(self):
+        return {}
+
+
+def _patch_sequence(monkeypatch, responses):
+    """按顺序返回预置响应，记录调用次数。"""
+    calls = {"n": 0}
+
+    def _fake_post(*a, **k):
+        i = calls["n"]
+        calls["n"] += 1
+        return responses[min(i, len(responses) - 1)]
+
+    monkeypatch.setattr(
+        llm_client,
+        "settings",
+        dataclasses.replace(
+            real_settings, stub_mode=False, api_key="test-key", llm_retry_times=3, llm_retry_backoff_s=0.0
+        ),
+    )
+    monkeypatch.setattr(llm_client.httpx, "post", _fake_post)
+    monkeypatch.setattr(llm_client.time, "sleep", lambda s: None)
+    return calls
+
+
+def test_429_retried_then_succeeds(monkeypatch):
+    """429 是瞬时错误：重试一次就能成功，用户不该看到错误。"""
+    calls = _patch_sequence(monkeypatch, [_RateLimited(), _Resp(GOOD)])
+    payload, _ = llm_client.ask("测试问句", schema=SCHEMA)
+    assert payload["success"] is True
+    assert calls["n"] == 2, "429 之后应当重试"
+
+
+def test_429_exhausted_says_rate_limited(monkeypatch):
+    """重试耗尽后，detail 必须说清是限流，而不是「模型没按要求返回结构」。"""
+    calls = _patch_sequence(monkeypatch, [_RateLimited()])
+    with pytest.raises(llm_client.ModelOutputInvalid) as exc:
+        llm_client.ask("测试问句", schema=SCHEMA)
+    msg = str(exc.value)
+    assert "429" in msg or "限流" in msg or "繁忙" in msg
+    assert "Client error" not in msg, "不该把 httpx 原始英文抛给用户"
+    assert calls["n"] == 4, "首次 + 3 次重试"
+
+
+def test_5xx_retried(monkeypatch):
+    """5xx 也是瞬时错误，同样重试。"""
+
+    class _Bad:
+        def raise_for_status(self):
+            raise llm_client.httpx.HTTPStatusError(
+                "Server error '502 Bad Gateway'",
+                request=llm_client.httpx.Request("POST", "https://example/x"),
+                response=llm_client.httpx.Response(502),
+            )
+
+        def json(self):
+            return {}
+
+    calls = _patch_sequence(monkeypatch, [_Bad(), _Resp(GOOD)])
+    payload, _ = llm_client.ask("测试问句", schema=SCHEMA)
+    assert payload["success"] is True
+    assert calls["n"] == 2
+
+
+def test_4xx_other_not_retried(monkeypatch):
+    """401/400 这类确定性错误不该重试——重试也不会好。"""
+
+    class _Auth:
+        def raise_for_status(self):
+            raise llm_client.httpx.HTTPStatusError(
+                "Client error '401 Unauthorized'",
+                request=llm_client.httpx.Request("POST", "https://example/x"),
+                response=llm_client.httpx.Response(401),
+            )
+
+        def json(self):
+            return {}
+
+    calls = _patch_sequence(monkeypatch, [_Auth(), _Resp(GOOD)])
+    with pytest.raises(llm_client.ModelOutputInvalid):
+        llm_client.ask("测试问句", schema=SCHEMA)
+    assert calls["n"] == 1, "401 不该重试"

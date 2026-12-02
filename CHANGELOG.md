@@ -367,3 +367,29 @@ README 加视频封面卡片；`DEMO.md` / `REVIEW.md` 移出仓库。
 - **`docs/DEMO.md` 与 `docs/REVIEW.md` 移出仓库**：仓库为 public，这两份是自用备考材料（`REVIEW.md:8` 写「这一环在筛什么」、`:16` 写「最常见的失败答法」），放在公开仓库里有揣测评委之嫌。移到上级目录 `智能问数系统需求与技术文档/自用备考/`，`git rm --cached` 取消跟踪，本地文件保留。
 - **清理失效引用**：`app/core/schema_provider.py:107` 的注释从「见 docs/DEMO.md §6」改为「见技术文档 §12 U2」（指向仓库内可查的位置）；`docs/AI-Coding-过程记录.md` §16.6 加一句说明讲稿已移出仓库、记录保留。
 - **数字刷新**：`docs/AI-Coding-过程记录.md` 的后端 1121→1126 行、前端 680→777 行、提交 33→43 次；`docs/IMPLEMENTATION_STATUS.md` 的 07 演示材料不再引用已移出的两份文件。
+
+## v0.8.10（2026-12-02）
+
+网关 429 限流被误报成「模型没有按要求返回结构」。
+
+**现象**：压测主路径 12 次，5 次返回 `MODEL_OUTPUT_INVALID`，`detail` 是 `模型调用失败：Client error '429 Too Many Requests'`，每次都在 1.2 秒内返回。
+
+**两个叠加的问题**：
+
+1. **瞬时错误没有重试**。429 是服务端限流，等几百毫秒重发就能过；`llm_client.ask` 里 `httpx.post` 一次失败就直接抛。
+2. **错误码文案误导**。`MODEL_OUTPUT_INVALID` 的文案是「模型没有按要求返回结构」，用户会以为是自己问法的问题。真实原因是网关忙。
+
+**修法**：
+
+- `app/core/llm_client.py` 新增 `_post_with_retry()`：只对**瞬时错误**重试——429（限流）与 5xx（服务端故障），以及连接超时；401/400/403 这类确定性错误重试也不会变好，直接抛。退避按 `0.6s → 1.2s → 2.4s` 指数增长。
+- 新增 `_describe_http_error()`：把 httpx 的英文异常翻成人话，并保留状态码便于排查。429 → 「模型服务繁忙（429 限流），请稍后再问一次」；5xx → 「模型服务暂时不可用（502），请稍后再试」；401/403 → 「模型服务鉴权失败（401），请检查 .env 里的 OPENAI_API_KEY」。
+- `app/config.py` 新增 `llm_retry_times`（默认 3）与 `llm_retry_backoff_s`（默认 0.6），`.env.example` 同步。
+
+**与 `MAX_SELF_RETRY` 的区别**（容易被混淆，写进注释了）：`MAX_SELF_RETRY` 是 **SQL 执行失败后带着错误回灌模型**让它改 SQL；`LLM_RETRY_TIMES` 是**重发同一个请求**。前者改内容，后者不改。
+
+**验证**：
+
+- `tests/test_llm_client.py` 新增 4 条用例：429 重试后成功、429 耗尽后文案是人话（断言不含 `Client error`）、5xx 重试、401 不重试。先写测试跑红（`Settings.__init__() got an unexpected keyword argument 'llm_retry_times'`），再实现转绿。
+- 修复后主路径连跑 15 次：**15 成功 0 失败**，耗时 1634–4085 ms（修复前 12 次里 5 次 429）。
+- 边界三例与另两句主路径全部符合预期。
+- `pytest -q` → **151 passed**（原 147 + 新增 4）。

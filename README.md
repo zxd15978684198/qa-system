@@ -79,7 +79,7 @@ cd frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.
 | [`app/core/sql_guard.py`](app/core/sql_guard.py) | 六道闸门（纯静态，不连库） |
 | [`app/core/executor.py`](app/core/executor.py) | 只读执行、限流、超时、截断、类型映射 |
 | [`frontend/src/`](frontend/src/) | 前端（Vue 3 + Vite + Naive UI + ECharts） |
-| [`tests/`](tests/) | 147 passed（含 24 条连真库的集成用例） |
+| [`tests/`](tests/) | 151 passed（含 24 条连真库的集成用例） |
 | [`db/init.sql`](db/init.sql) | 数据库初始化脚本（冻结，改动须走 AGENTS.md §10） |
 | [`db/expected.json`](db/expected.json) | 验收数字的唯一机器来源 |
 | [`docs/spec/`](docs/spec/) | 唯一规格：PRD + 技术设计文档 |

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 
 import httpx
 
@@ -87,22 +88,18 @@ def ask(question: str, error: str | None = None, schema: str = "") -> tuple[dict
         "messages": prompt_builder.build(question, schema, error),
         "temperature": 0,
     }
+    headers = {
+        "Authorization": f"Bearer {settings.api_key}",
+        # 网关按 UA 做风控：httpx 默认 UA 会被 403（error code: 1010），
+        # 实测 curl/8.5.0 可通（见 docs/poc/POC-04-model.md）
+        "User-Agent": "curl/8.5.0",
+    }
+
+    resp = _post_with_retry(url, body, headers)
     try:
-        resp = httpx.post(
-            url,
-            json=body,
-            headers={
-                "Authorization": f"Bearer {settings.api_key}",
-                # 网关按 UA 做风控：httpx 默认 UA 会被 403（error code: 1010），
-                # 实测 curl/8.5.0 可通（见 docs/poc/POC-04-model.md）
-                "User-Agent": "curl/8.5.0",
-            },
-            timeout=settings.llm_timeout_s,
-        )
-        resp.raise_for_status()
         data = resp.json()
-    except httpx.HTTPError as exc:
-        raise ModelOutputInvalid(f"模型调用失败：{exc}") from exc
+    except ValueError as exc:
+        raise ModelOutputInvalid(f"模型返回的不是 JSON：{exc}") from exc
 
     text = data["choices"][0]["message"]["content"]
     usage = data.get("usage") or {}
@@ -110,6 +107,62 @@ def ask(question: str, error: str | None = None, schema: str = "") -> tuple[dict
         "input": int(usage.get("prompt_tokens", 0)),
         "output": int(usage.get("completion_tokens", 0)),
     }
+
+
+def _post_with_retry(url: str, body: dict, headers: dict) -> httpx.Response:
+    """POST 一次，遇 429/5xx 退避重试。
+
+    为什么需要：模型网关对同一 key 有速率限制，实测 12 次里 5 次拿到 429，
+    每次都在 1.2 秒内返回——这不是模型「没按要求返回结构」，是服务端忙。
+    原实现直接把它包装成 `MODEL_OUTPUT_INVALID`（文案「模型没有按要求返回结构」），
+    用户会以为是自己问法的问题，而正确做法是等一下重发。
+
+    只重试瞬时错误：429（限流）与 5xx（服务端故障）。
+    401/400/403 这类确定性错误重试也不会变好，直接抛。
+    """
+    last_exc: Exception | None = None
+    for attempt in range(settings.llm_retry_times + 1):
+        try:
+            resp = httpx.post(url, json=body, headers=headers, timeout=settings.llm_timeout_s)
+            resp.raise_for_status()
+            return resp
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status != 429 and not (500 <= status < 600):
+                raise ModelOutputInvalid(_describe_http_error(exc)) from exc
+            last_exc = exc
+            if attempt >= settings.llm_retry_times:
+                break
+            # 指数退避：0.6s / 1.2s / 2.4s
+            delay = settings.llm_retry_backoff_s * (2**attempt)
+            log.warning("模型网关 %s，%.1fs 后重试（第 %d/%d 次）", status, delay, attempt + 1, settings.llm_retry_times)
+            time.sleep(delay)
+        except httpx.HTTPError as exc:
+            # 连接超时、DNS 失败等：也属于瞬时，同样重试
+            last_exc = exc
+            if attempt >= settings.llm_retry_times:
+                break
+            delay = settings.llm_retry_backoff_s * (2**attempt)
+            log.warning("模型调用异常 %s，%.1fs 后重试（第 %d/%d 次）", exc, delay, attempt + 1, settings.llm_retry_times)
+            time.sleep(delay)
+
+    raise ModelOutputInvalid(_describe_http_error(last_exc)) from last_exc
+
+
+def _describe_http_error(exc: Exception | None) -> str:
+    """把 httpx 的英文异常翻成用户能懂的一句话，并保留原始状态码便于排查。"""
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        if status == 429:
+            return "模型服务繁忙（429 限流），请稍后再问一次"
+        if 500 <= status < 600:
+            return f"模型服务暂时不可用（{status}），请稍后再试"
+        if status in (401, 403):
+            return f"模型服务鉴权失败（{status}），请检查 .env 里的 OPENAI_API_KEY"
+        return f"模型调用失败（{status}）：{exc}"
+    if isinstance(exc, httpx.TimeoutException):
+        return f"模型调用超时（{settings.llm_timeout_s:.0f} 秒），请稍后再试"
+    return f"模型调用失败：{exc}"
 
 
 def looks_like_sql(payload: dict) -> bool:

@@ -14,7 +14,7 @@
 | 04 POC 执行 | ✅ 完成（5/5） | 五份 `docs/poc/POC-0*.md` | — |
 | G0 闸门 | ✅ 通过（2026-12-01） | 见下方 G0 打勾表 | — |
 | 05 施工 P0–P7 | ✅ 完成 | `app/`（16 个模块 / 1121 行）、`frontend/src/`（8 个文件 / 680 行） | — |
-| 06 补测试与前端重构 | ✅ 完成 | 147 passed（含 24 条集成） | — |
+| 06 补测试与前端重构 | ✅ 完成 | 151 passed（含 24 条集成） | — |
 | 07 演示材料 | ✅ 完成 | `docs/assets/演示视频.mp4`（讲稿已移出仓库） | — |
 
 ## 施工进度（P0–P7）
@@ -26,7 +26,7 @@
 | P2 `sql_guard` 六道闸门 | ✅ | `tests/test_sql_guard.py` + `test_sql_guard_samples.py`（44 条样本 0 误杀 0 漏杀） |
 | P3 `prompt_builder` + `llm_client` | ✅ | `app/core/prompt_builder.py`；POC-04 真模型 5/5 |
 | P4 `executor` | ✅ | `tests/test_executor_limits.py`（3024 / 1142 / 截断 / 类型映射） |
-| P5 `/api/ask` 编排 + 自修复一次 | ✅ | 三句端到端 7/7/8 行；`retried` 字段在响应里；`pytest -q` 147 passed |
+| P5 `/api/ask` 编排 + 自修复一次 | ✅ | 三句端到端 7/7/8 行；`retried` 字段在响应里；`pytest -q` 151 passed |
 | P6 `chart_selector` | ✅ | 三句分别得 bar / line / bar |
 | P7 前端四件 | ✅ | `npm run build` 通过（1,854 kB）；Playwright 实测四种 `chart.type` 渲染正确、三档响应式无横向溢出 |
 

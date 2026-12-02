@@ -35,5 +35,10 @@ class Settings:
     exec_timeout_ms: int = int(_env("EXEC_TIMEOUT_MS", "10000"))
     llm_timeout_s: float = float(_env("LLM_TIMEOUT_S", "40"))
 
+    # 模型网关的瞬时错误重试（429 限流 / 5xx）。
+    # 不是「自修复」——自修复是 SQL 执行失败后带着错误回灌模型，这里重发的是同一个请求。
+    llm_retry_times: int = int(_env("LLM_RETRY_TIMES", "3"))
+    llm_retry_backoff_s: float = float(_env("LLM_RETRY_BACKOFF_S", "0.6"))
+
 
 settings = Settings()
