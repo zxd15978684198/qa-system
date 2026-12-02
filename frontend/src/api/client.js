@@ -1,12 +1,12 @@
 /** fetch 封装与错误映射（技术文档 §4.1 C1）。 */
 
-import { ERROR_CODES } from '../types.js'
+import { errorMessage } from '../types.js'
 
 /**
  * 调一次 /api/ask。
  * 成功返回响应对象；失败抛 Error，message 是给人看的中文。
  */
-export async function ask(question, sessionId) {
+export async function ask(question, sessionId, options = {}) {
   const body = { question }
   if (sessionId) body.session_id = sessionId
 
@@ -15,9 +15,11 @@ export async function ask(question, sessionId) {
     res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: options.signal
     })
   } catch (e) {
+    if (e.name === 'AbortError') throw e
     throw new Error('网络不通：' + e.message)
   }
 
@@ -35,10 +37,7 @@ export async function ask(question, sessionId) {
   }
 
   if (!json.ok) {
-    const err = json.error || {}
-    const msg = err.message || ERROR_CODES[err.code] || '未知错误'
-    const detail = err.detail ? '（' + err.detail + '）' : ''
-    throw new Error(msg + detail)
+    throw new Error(errorMessage(json.error))
   }
   return { data: json, raw: text }
 }

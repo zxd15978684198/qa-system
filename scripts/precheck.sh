@@ -48,25 +48,9 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://localhost:5173/ 2>/dev
 if [ "$code" = "200" ]; then ok "localhost:5173 = 200"; else bad "localhost:5173 = $code → cd frontend && npm run dev"; fi
 
 echo "=== 7. 三句端到端 ==="
-check_ask() {
-  local q="$1" want_rows="$2" want_chart="$3" label="$4"
-  local body
-  body=$(curl -s -m 90 -X POST http://127.0.0.1:8000/api/ask \
-    -H 'Content-Type: application/json' -d "{\"question\":\"$q\"}")
-  local got
-  got=$(printf '%s' "$body" | python -c "
-import sys,json
-try:
-    d=json.load(sys.stdin)
-    print('%s|%s' % (d.get('row_count'), (d.get('chart') or {}).get('type')))
-except Exception:
-    print('ERR|ERR')
-" 2>/dev/null)
-  if [ "$got" = "$want_rows|$want_chart" ]; then ok "$label ($got)"; else bad "$label 期望 $want_rows|$want_chart 实得 $got"; fi
-}
-check_ask "2024 年下载量前 10 的文献" 7 bar "S1 2024 下载量前 10"
-check_ask "最近 7 天每天的检索次数" 7 line "S2 最近 7 天检索次数"
-check_ask "按学科统计文献数量和平均下载量" 8 bar "S3 按学科统计"
+# 用 Python 发请求：Windows/Git Bash 下 curl -d 传中文会按本地编码发送，
+# 后端报 "There was an error parsing the body"，是假红灯。
+if ! python scripts/precheck_ask.py; then fail=1; fi
 
 echo
 if [ "$fail" -eq 0 ]; then echo "=== 全部通过，可以开录 ==="; else echo "=== 有 FAIL，先修再录 ==="; fi

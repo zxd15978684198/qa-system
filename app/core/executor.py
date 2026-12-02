@@ -62,6 +62,70 @@ def _label_for(column: str, snapshot: SchemaSnapshot | None) -> str:
     return column
 
 
+# 聚合/函数列的中文标签：别名本身没有含义，按「它算的是哪个字段」来起名
+_AGG_LABEL = {
+    "COUNT": "数量",
+    "SUM": "合计",
+    "AVG": "平均",
+    "MAX": "最大",
+    "MIN": "最小",
+}
+
+
+def _source_column(expr) -> str | None:
+    """沿 `.this` 链向下找第一个 exp.Column，取它的列名；COUNT(*) 返回 '*'。"""
+    while expr is not None and not isinstance(expr, (sqlglot.exp.Column, sqlglot.exp.Star)):
+        expr = getattr(expr, "this", None)
+    if isinstance(expr, sqlglot.exp.Star):
+        return "*"
+    return expr.name if isinstance(expr, sqlglot.exp.Column) else None
+
+
+def _label_for_expression(node, snapshot: SchemaSnapshot | None) -> str | None:
+    """给 `COUNT(*) AS c` 这类列起中文名：聚合词 + 源字段标签；认不出返回 None。"""
+    inner = node.this if isinstance(node, sqlglot.exp.Alias) else node
+    if isinstance(inner, sqlglot.exp.Column):
+        return None  # 普通列走 _label_for
+    func_name = inner.sql_name() if hasattr(inner, "sql_name") else type(inner).__name__
+    src = _source_column(inner.this)
+    if func_name in _AGG_LABEL and src:
+        src_label = "*" if src == "*" else _label_for(src, snapshot)
+        return f"{_AGG_LABEL[func_name]}·{src_label}"
+    # 外层函数包着聚合/日期函数（如 ROUND(AVG(x),2)、YEAR(DATE(t)））→ 剥一层再认
+    wrapped = getattr(inner, "this", None)
+    if wrapped is not None and hasattr(wrapped, "sql_name"):
+        wname = wrapped.sql_name()
+        wsrc = _source_column(wrapped.this)
+        if wname in _AGG_LABEL and wsrc:
+            src_label = "*" if wsrc == "*" else _label_for(wsrc, snapshot)
+            return f"{_AGG_LABEL[wname]}·{src_label}"
+    if isinstance(inner, (sqlglot.exp.TsOrDsToDate, sqlglot.exp.Year)):
+        src_col = _source_column(inner.this)
+        if src_col:
+            return _label_for(src_col, snapshot)
+    return None
+
+
+def _column_labels(sql: str, desc, snapshot: SchemaSnapshot | None) -> list[str]:
+    """按 SELECT 列顺序推导每个输出列的中文标签；解析失败则全部回退为原名。"""
+    names = [str(d[0]) for d in desc]
+    try:
+        tree = sqlglot.parse_one(sql, read="mysql")
+        nodes = list(tree.expressions)
+    except Exception:  # noqa: BLE001 - 标签推导是尽力而为，不许影响查询本身
+        return [_label_for(n, snapshot) for n in names]
+    labels: list[str] = []
+    for i, name in enumerate(names):
+        label = None
+        if i < len(nodes):
+            try:
+                label = _label_for_expression(nodes[i], snapshot)
+            except Exception:  # noqa: BLE001
+                label = None
+        labels.append(label or _label_for(name, snapshot))
+    return labels
+
+
 def _type_of(code: int) -> str:
     if code in _INT_TYPES or code in _FLOAT_TYPES:
         return "number"
@@ -123,13 +187,14 @@ def run(sql: str, snapshot: SchemaSnapshot | None = None) -> ExecResult:
 
     truncated = len(raw_rows) > settings.row_limit
     rows = raw_rows[: settings.row_limit]
+    labels = _column_labels(limited, desc, snapshot)
     columns = [
         Column(
             name=str(d[0]),
-            label=_label_for(str(d[0]), snapshot),
+            label=labels[i],
             type=_type_of(int(d[1])),
         )
-        for d in desc
+        for i, d in enumerate(desc)
     ]
     data = [[_jsonable(v, c.type) for v, c in zip(row, columns)] for row in rows]
     return ExecResult(

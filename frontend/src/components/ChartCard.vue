@@ -1,11 +1,10 @@
 <template>
-  <div v-if="type === 'metric'" class="metric">
-    <div class="metric-num">{{ metricValue }}</div>
-    <div class="metric-label">{{ metricLabel }}</div>
-  </div>
-  <div v-else-if="isChart" class="chart-box">
+  <n-card v-if="type === 'metric'" class="metric-card" :bordered="false">
+    <n-statistic :label="metricLabel" :value="metricValue" />
+  </n-card>
+  <n-card v-else-if="isChart" class="chart-card" :bordered="false">
     <div ref="el" class="chart-canvas"></div>
-  </div>
+  </n-card>
 </template>
 
 <script setup>
@@ -110,3 +109,14 @@ onBeforeUnmount(() => {
   }
 })
 </script>
+
+<style scoped>
+.chart-canvas {
+  width: 100%;
+  height: 340px;
+}
+.metric-card {
+  text-align: center;
+  padding: 24px 0;
+}
+</style>

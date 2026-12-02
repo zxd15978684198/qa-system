@@ -1,3 +1,30 @@
+## v0.7.0 — 2026-12-02
+
+### 前端重构落地：Naive UI + RK-6 五项缺口全部关闭
+
+用户选 A（装组件库而非手写）。引入 `naive-ui ^2.40.1`，用 `create()` 按需注册 20 个组件。
+
+- `AskForm.vue`：textarea + 预设 `NTag` + 「取消」按钮（`AbortController`）+ 15 s 慢提示。
+- `DebugBar.vue`：`NCollapse` 默认折叠，`NDescriptions` 字段直显 `elapsed_ms / retried / tokens.input / tokens.output`，「复制 SQL」按钮（`useMessage`）。
+- `App.vue`：`NConfigProvider(zhCN)` + 启动调 `health()`，`db:false` 显示顶部红条；取消时显示「已取消本次提问」。
+- `ResultTable.vue`：`NDataTable`（ellipsis tooltip、宽表横向滚动、>20 行分页）+ 截断提示 + 空结果保留表头（`NEmpty`「该条件下没有数据」）。
+- `types.js` / `client.js`：按 `error.code` 分支文案（`SQL_REJECTED_REASONS` 六种），`MODEL_OUTPUT_INVALID` 用 PRD AC-5 原句。
+
+### 后端：聚合列中文标签（走查时发现 `COUNT(*) AS c` 的列头显示 `c`）
+
+- `app/core/executor.py` 新增 `_column_labels()` / `_label_for_expression()` / `_source_column()`：用 sqlglot 解析 SELECT 列，对聚合函数按「聚合词·源字段标签」起名（`COUNT(*)` → `数量·*`，`AVG(downloads)` → `平均·下载量`），`DATE(x)` / `YEAR(x)` 继承源列标签，`ROUND(AVG(x),2)` 剥一层外壳再认；认不出回退原列名，**标签推导失败绝不影响查询本身**。
+- 新增 `tests/test_executor_labels.py`（9 条，含解析失败与列数不匹配的安全回退）。
+- 边界登记为技术文档 U10（启发式，不认 `COUNT(DISTINCT)`、`CONCAT`、多列表达式）。
+
+### 浏览器走查（Playwright，`http://127.0.0.1:5173/`）
+
+中文列头 ✅ / 调试区展开 0 错误（修了 `NCode` 的 `hljs is not set`，改用 `<pre>`）✅ / 写操作拒绝条 ✅ / 空结果保留表头 ✅ / 取消 ✅。
+
+### 体积与测试
+
+- 产物 589 kB → 1,078 kB（gzip 340 kB），登记为技术文档 L8（有意取舍）。
+- `pytest -q` 147 passed（+9）；PRD 版本 v1.1 → v1.2，RK-6 关闭。
+
 ## v0.6.5 — 2026-12-02
 
 ### PRD v1.1 前端交互规格补齐
