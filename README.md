@@ -73,18 +73,20 @@ cd frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.
 
 ## 项目结构
 
-```
-app/                 后端（FastAPI）：闸门、执行、提示词、图表规则、编排
-  core/sql_guard.py  六道闸门（纯静态，不连库）
-  core/executor.py   只读执行、限流、超时、截断、类型映射
-frontend/src/        前端（Vue 3 + Vite + Naive UI + ECharts）
-tests/               147 passed（含 24 条连真库的集成用例）
-db/init.sql          数据库初始化脚本（冻结，改动须走 AGENTS.md §10）
-db/expected.json     验收数字的唯一机器来源
-docs/spec/           唯一规格：PRD + 技术设计文档
-docs/poc/            五份 POC 实测记录
-scripts/             precheck.sh（开录前七项检查）、warmup.py、reshift.py
-```
+| 路径 | 是什么 |
+| --- | --- |
+| [`app/`](app/) | 后端（FastAPI）：闸门、执行、提示词、图表规则、编排 |
+| [`app/core/sql_guard.py`](app/core/sql_guard.py) | 六道闸门（纯静态，不连库） |
+| [`app/core/executor.py`](app/core/executor.py) | 只读执行、限流、超时、截断、类型映射 |
+| [`frontend/src/`](frontend/src/) | 前端（Vue 3 + Vite + Naive UI + ECharts） |
+| [`tests/`](tests/) | 147 passed（含 24 条连真库的集成用例） |
+| [`db/init.sql`](db/init.sql) | 数据库初始化脚本（冻结，改动须走 AGENTS.md §10） |
+| [`db/expected.json`](db/expected.json) | 验收数字的唯一机器来源 |
+| [`docs/spec/`](docs/spec/) | 唯一规格：PRD + 技术设计文档 |
+| [`docs/poc/`](docs/poc/) | 五份 POC 实测记录 |
+| [`scripts/`](scripts/) | precheck.sh（开录前七项检查）、warmup.py、reshift.py |
+| [`CHANGELOG.md`](CHANGELOG.md) | 每个版本的改动与原因 |
+| [`AGENTS.md`](AGENTS.md) | 自动化改动的执行规范（红线、验收命令、停止条件） |
 
 ## 已知限制
 
