@@ -1,0 +1,32 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="alembic" />
+          <option value="fastapi" />
+          <option value="pgvector" />
+          <option value="psycopg" />
+          <option value="sqlalchemy" />
+          <option value="uvicorn" />
+          <option value="asyncpg" />
+          <option value="bcrypt" />
+          <option value="httpx" />
+          <option value="openpyxl" />
+          <option value="pdfplumber" />
+          <option value="pydantic" />
+          <option value="pydantic-settings" />
+          <option value="pypdfium2" />
+          <option value="python-docx" />
+          <option value="python-multipart" />
+          <option value="python-pptx" />
+          <option value="rapidocr-onnxruntime" />
+          <option value="striprtf" />
+          <option value="xlrd" />
+        </list>
+      </option>
+    </inspection_tool>
+    <inspection_tool class="SqlNoDataSourceInspection" enabled="false" level="WARNING" enabled_by_default="false" />
+  </profile>
+</component>

@@ -1,34 +1,9 @@
-# --- 密钥与本地配置 ---
-.env
-*.local
-
-# --- Python ---
 .venv/
 __pycache__/
-*.py[cod]
-.pytest_cache/
-.coverage
-htmlcov/
-
-# --- Node ---
+*.pyc
+.env
 node_modules/
-dist/
-.vite/
-
-# --- 运行产物 ---
-logs/
-*.log
-
-# --- 系统 ---
-.DS_Store
-Thumbs.db
-
-# IDE
-.idea/
-*.iml
-
-# pip 临时目录（Windows 上偶尔落在仓库根）
-pip-build-tracker-*/
-pip-ephem-wheel-cache-*/
-pip-install-*/
-pip-unpack-*/
+frontend/dist/
+docs/video/raw/
+docs/video/tmp/
+docs/video/智能问数系统-演示.mp4
