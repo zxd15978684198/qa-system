@@ -358,3 +358,12 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 - **删除**：面试官入口表、「当前进度」六行状态表（会持续过时）、目录表里 `DEMO.md`/`REVIEW.md`/`VOICEOVER.md`/`docs/video`/`docs/voice`/`IMPLEMENTATION_STATUS.md` 等私人备考与制作材料条目。
 - **新增「权利说明」**：明确本仓库为面试作业、非开源项目，未授予任何使用/修改/分发许可（All rights reserved）。因仓库为 public 且无 LICENSE 文件，GitHub 会显示 `No license`，用这一行把性质说清楚。
 - 109 行 → 121 行。所有 15 个链接已用 `[ -e ]` 逐个验证存在。
+
+## v0.8.9（2026-12-02）
+
+README 加视频封面卡片；`DEMO.md` / `REVIEW.md` 移出仓库。
+
+- **视频入口升级**：从纯文字链接改为**封面图 + 可点击卡片**。封面由 `ffmpeg -ss 78` 从成片截取（`docs/assets/video-poster.jpg`，1280×800 / 44 KB），画面对应「最近 7 天检索次数」折线图段，一眼能看出系统在做什么。加一句「不想跑代码的话，看这一个就够了」——面试官大概率不会 clone 下来跑。
+- **`docs/DEMO.md` 与 `docs/REVIEW.md` 移出仓库**：仓库为 public，这两份是自用备考材料（`REVIEW.md:8` 写「这一环在筛什么」、`:16` 写「最常见的失败答法」），放在公开仓库里有揣测评委之嫌。移到上级目录 `智能问数系统需求与技术文档/自用备考/`，`git rm --cached` 取消跟踪，本地文件保留。
+- **清理失效引用**：`app/core/schema_provider.py:107` 的注释从「见 docs/DEMO.md §6」改为「见技术文档 §12 U2」（指向仓库内可查的位置）；`docs/AI-Coding-过程记录.md` §16.6 加一句说明讲稿已移出仓库、记录保留。
+- **数字刷新**：`docs/AI-Coding-过程记录.md` 的后端 1121→1126 行、前端 680→777 行、提交 33→43 次；`docs/IMPLEMENTATION_STATUS.md` 的 07 演示材料不再引用已移出的两份文件。
