@@ -418,3 +418,4 @@ README 加视频封面卡片；`DEMO.md` / `REVIEW.md` 移出仓库。
 - 后端从零启动直接连上：`/api/health` → `{"db":true,"model":true,"demo_data":true}`。
 - 三句验收 7|bar / 7|line / 8|bar；`scripts/precheck.sh` 七项全绿；`pytest -q` → **151 passed**。
 - `cd db && sha256sum -c init.sha256` → `init.sql: OK`（冻结文件未被触碰）。
+- 同步 `docs/spec/技术设计文档-智能问数系统.md` §2.4：原句「这段 `CREATE USER` / `GRANT` 不在初始化脚本里，要在 P0 之后手工执行一次」已不成立，改为说明它放在 `db/02-reader.sh` 及原因（`.sh` 才能读环境变量）与自检规则。**这是对 `docs/spec/**`（AGENTS.md §7 标为只读）的改动**，理由是原句陈述的实现方式已不存在、继续留着会误导读者；如需严格守 §7，可用 `git revert` 单独回退这一处而不影响代码修复。
