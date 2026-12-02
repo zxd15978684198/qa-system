@@ -393,3 +393,28 @@ README 加视频封面卡片；`DEMO.md` / `REVIEW.md` 移出仓库。
 - 修复后主路径连跑 15 次：**15 成功 0 失败**，耗时 1634–4085 ms（修复前 12 次里 5 次 429）。
 - 边界三例与另两句主路径全部符合预期。
 - `pytest -q` → **151 passed**（原 147 + 新增 4）。
+
+## v0.8.11（2026-12-02）
+
+`reader` 账号不在初始化流程里，导致 clone 下来跑不起来。
+
+**现象**：`docker compose up -d` 起库 → 启动后端 → `pymysql.err.OperationalError: (1045, "Access denied for user 'reader'@'172.29.0.1'")`。README 原来用一段文字说明「重起容器后要手工补一次 `CREATE USER`」，但**「文档里写了」不等于「能跑起来」**——别人 clone 下来第一步就会撞上。
+
+**根因**：`reader` 的 `CREATE USER`/`GRANT` 从来没进过初始化流程。`db/init.sql` 里这两条出现 0 次（它是冻结文件，R-4 不许动）。
+
+**修法**（不碰冻结文件）：
+
+- 新增 `db/02-reader.sh`，由 `docker-entrypoint-initdb.d` 在 `01-init.sql` 之后执行。选 `.sh` 而非 `.sql`，因为 `.sql` 交给 mysql 客户端时不做变量替换，密码只能硬编码；`.sh` 能读 `READER_USER`/`READER_PASSWORD` 环境变量。
+- 脚本自带自检：`SHOW GRANTS` 结果里若出现 `INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|ALL PRIVILEGES` 就让初始化失败，而不是带病启动。这条防的是「改脚本时手滑多给一条 GRANT」。
+- `compose.yaml` 注入 `READER_USER`/`READER_PASSWORD` 两个环境变量并挂载脚本；`READER_PASSWORD` 用 `:?` 强制必填，缺了就报错而不是建成空密码账号。
+- README 删掉那段手工 SQL，改成一句「由 `db/02-reader.sh` 自动创建」。
+
+**验证**（模拟 fresh clone：`docker compose down -v` 清空容器与卷 → `git archive HEAD` 导出干净副本 → 从零 `up -d`）：
+
+- 容器日志出现 `[02-reader] reader@% 已就绪，仅 SELECT`，初始化未被自检拦下。
+- `SHOW GRANTS FOR 'reader'@'%'` → `GRANT USAGE ON *.*` + `GRANT SELECT ON askdata.*`，**无任何写权限**。
+- 四表行数 40/15/5760/2400，与 `db/expected.json` 一致。
+- 以 reader 身份从宿主机连 3307：`select count(*) from doc` → 40；`delete from doc` → `ERROR 1142 (42000): DELETE command denied`。
+- 后端从零启动直接连上：`/api/health` → `{"db":true,"model":true,"demo_data":true}`。
+- 三句验收 7|bar / 7|line / 8|bar；`scripts/precheck.sh` 七项全绿；`pytest -q` → **151 passed**。
+- `cd db && sha256sum -c init.sha256` → `init.sql: OK`（冻结文件未被触碰）。

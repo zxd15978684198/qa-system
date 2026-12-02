@@ -7,6 +7,9 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 里设置}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-askdata}
+      # 只读账号由 db/02-reader.sh 在初始化时创建（不写进冻结的 init.sql）
+      READER_USER: ${READER_USER:-reader}
+      READER_PASSWORD: ${READER_PASSWORD:?请在 .env 里设置}
       TZ: Asia/Shanghai
       # 初始化导入用的客户端字符集：缺了它会按 latin1/cp1252 读 init.sql，中文变成双重编码
       LANG: C.UTF-8
@@ -14,6 +17,7 @@ services:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/02-reader.sh:/docker-entrypoint-initdb.d/02-reader.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "mysql -uroot -p$$MYSQL_ROOT_PASSWORD -Nse 'select 1' >/dev/null 2>&1"]
       interval: 3s

@@ -43,8 +43,8 @@
 ## 快速开始
 
 ```bash
-cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD 与模型 key
-docker compose up -d      # 起 MySQL（3307），首次自动导入 db/init.sql
+cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD、READER_PASSWORD 与模型 key
+docker compose up -d      # 起 MySQL（3307）：首次自动导入 db/init.sql 并建只读账号 reader
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 cd frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.1
 ```
@@ -81,6 +81,7 @@ cd frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.
 | [`frontend/src/`](frontend/src/) | 前端（Vue 3 + Vite + Naive UI + ECharts） |
 | [`tests/`](tests/) | 151 passed（含 24 条连真库的集成用例） |
 | [`db/init.sql`](db/init.sql) | 数据库初始化脚本（冻结，改动须走 AGENTS.md §10） |
+| [`db/02-reader.sh`](db/02-reader.sh) | 只读账号 `reader` 的创建与权限自检 |
 | [`db/expected.json`](db/expected.json) | 验收数字的唯一机器来源 |
 | [`docs/spec/`](docs/spec/) | 唯一规格：PRD + 技术设计文档 |
 | [`docs/poc/`](docs/poc/) | 五份 POC 实测记录 |
@@ -110,13 +111,7 @@ pytest -q                             # 全量，含连真库的集成用例
 
 改动前先读 [`AGENTS.md`](AGENTS.md)——它规定这一轮该做什么、不许做什么、跑什么命令算过。
 
-**重起容器后 `reader` 账号会丢**（`CREATE USER`/`GRANT` 不在 `db/init.sql` 里），要手工补一次：
-
-```sql
-CREATE USER IF NOT EXISTS 'reader'@'%' IDENTIFIED BY '<READER_PASSWORD>';
-GRANT SELECT ON askdata.* TO 'reader'@'%';
-FLUSH PRIVILEGES;
-```
+只读账号 `reader` 由 [`db/02-reader.sh`](db/02-reader.sh) 在容器初始化时自动创建（`docker compose down -v` 后重来一次也会重建），并自带一条自检：拿到的权限里若出现 `SELECT` 以外的关键字就让初始化失败，而不是带病启动。它不写进 `db/init.sql`，因为后者是冻结的（AGENTS.md R-4）。
 
 ## 权利说明
 
