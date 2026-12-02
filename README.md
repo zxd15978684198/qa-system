@@ -1,90 +1,104 @@
-# qa-system
+# qa-system · 智能问数系统
 
-智能问数系统 MVP。用自然语言提问，LLM 生成只读 SQL，经闸门校验后执行，出表格与图表。
+中文提问 → LLM 生成只读 SQL → 六道闸门校验 → 表格与图表。
 
-## 面试官请从这里看
+[**演示视频（3 分 27 秒）**](docs/assets/演示视频.mp4) — 讲链路、三张图表、三类边界行为、已知盲区
 
-按顺序看这 4 个，约 25 分钟能看完：
+---
 
-| # | 看什么 | 在哪 | 说明 |
+## 这道题的难点在哪
+
+不是「让模型写出 SQL」——那是一行提示词的事，任何模型都能做。
+
+难在两件事：
+
+1. **不让它写出危险的 SQL**。模型会幻觉、会被提示词注入、会自己发明 `LIMIT`。提示词约束是软约束，不能当防线。
+2. **失败时不能把用户晾着**。生成失败、执行超时、问的不是数据问题——每一种都要给出用户能看懂的原因。
+
+这个系统的设计围绕这两点展开。
+
+## 答案分四块
+
+按投入时间自选，不必全看：
+
+| 块 | 内容 | 在哪 | 看多久 |
 | --- | --- | --- | --- |
-| 1 | **演示视频（3 分 27 秒）** | [`docs/assets/演示视频.mp4`](docs/assets/演示视频.mp4) | 八段：讲链路 → 三张图表 → 三类边界（闸门拦写操作 / 非数据问题 / 空结果）→ 收尾讲已知盲区 |
-| 2 | **需求与设计** | [`docs/spec/PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md)、[`docs/spec/技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | PRD 定验收（AC-1…AC-10），技术文档定接口契约（C1–C5）与决策（D1–D7） |
-| 3 | **五个 POC 的实测结论** | [`docs/poc/`](docs/poc/) | 每个都写了「能 / 不能」+ 命令 + 真实输出，不是「应该可以」 |
-| 4 | **AI 协作过程** | [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | 八次被推翻、六个真实 bug、两处自我推翻——包括「我把时间口径交给了模型」这类失误 |
+| **理解需求** | PRD：验收标准 AC-1…AC-10、四条非目标、风险登记 | [`docs/spec/PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md) | 8 分钟 |
+| **设计决策** | 接口契约 C1–C5、五个关键决策 D1–D7、模块依赖方向 | [`docs/spec/技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | 10 分钟 |
+| **怎么验证的** | 五份 POC 实测记录，每份都写「能 / 不能」+ 命令 + 真实输出 | [`docs/poc/`](docs/poc/) | 15 分钟 |
+| **过程与失误** | AI 协作全过程：八次被推翻、六个真实 bug、两处自我推翻 | [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | 10 分钟 |
 
-想直接看代码：[`app/`](app/) 后端 16 个模块 1121 行，[`frontend/src/`](frontend/src/) 前端 8 个文件 680 行，[`tests/`](tests/) 147 passed。
+## 五个关键设计
 
-> 演示讲稿 [`docs/DEMO.md`](docs/DEMO.md) 与复盘讲稿 [`docs/REVIEW.md`](docs/REVIEW.md) 是**我自己的备考材料**（含现场话术与评分逻辑），不是给面试官看的，故不列入上表。
+| 决策 | 为什么 | 代价 |
+| --- | --- | --- |
+| **闸门用 AST 而非正则** | 正则挡不住注释绕过、大小写变形、多语句拼接 | 多一层依赖，约 120 行 |
+| **六道闸门 + 只读账号 + 超时** | 闸门是软防线，`SELECT … FOR UPDATE` 能过闸门，靠 MySQL 侧 1142 兜底 | 已知盲区，见下方限制 |
+| **失败只回灌重试一次** | 两次以上说明提示词有问题，重试只会放大 token 成本 | 复杂问题可能一次修不好 |
+| **图表用规则引擎而非 LLM** | 同样的数据必须出同样的图，可预测、可测试 | 规则覆盖不到的图表类型出不来 |
+| **schema 全量注入不检索** | 4 张表 25 字段，全量注入才 ~800 token，检索的召回率不值得 | 表多了会撑爆上下文 |
 
-**动手改代码前先读 `AGENTS.md`** —— 它规定这一轮该做什么、不许做什么、跑什么命令算过。
+另外一处细节：**中文列标签从 SQL AST 推导**，不靠前端写死映射表。`COUNT(*) AS c` 的 `c` 会被还原成「数量」，`AVG(downloads)` 变成「平均·下载量」。
 
-## 怎么跑起来
+## 快速开始
 
 ```bash
-cp .env.example .env          # 填 MYSQL_ROOT_PASSWORD 与模型 key
-docker compose up -d          # 起 MySQL（3307），首次自动导入 db/init.sql
+cp .env.example .env      # 填 MYSQL_ROOT_PASSWORD 与模型 key
+docker compose up -d      # 起 MySQL（3307），首次自动导入 db/init.sql
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 cd frontend && npm install && node node_modules/vite/bin/vite.js --host 127.0.0.1
 ```
 
+打开 `http://127.0.0.1:5173`。没有模型 key 时把 `.env` 的 `STUB_MODE` 设成 `1`，走桩模型，链路照样能跑通。
+
 > Windows 上不要用 `npm run dev` 配 `nohup`（npm 是 `.cmd`，会报 `%1 is not a valid Win32 application`），直接跑 `node node_modules/vite/bin/vite.js`。
 
-三句能直接问的话（题面原句）：
+## 用法
 
-- `2024 年下载量前 10 的文献` → 7 行，柱状图
-- `最近 7 天每天的检索次数` → 7 个日期点，折线图
-- `按学科统计文献数量和平均下载量` → 8 个学科，柱状图
+三句能直接问的话：
 
-没有模型 key 时把 `.env` 的 `STUB_MODE` 设成 `1`，走桩模型，链路照样能演示。
-
-**重起容器后 `reader` 账号会丢**（`CREATE USER`/`GRANT` 不在 `db/init.sql` 里，见技术文档 §2.4），要手工补一次：
-
-```sql
-CREATE USER IF NOT EXISTS 'reader'@'%' IDENTIFIED BY '<READER_PASSWORD>';
-GRANT SELECT ON askdata.* TO 'reader'@'%';
-FLUSH PRIVILEGES;
-```
-
-## 流程
-
-```
-M0 POC ──► G0 闸门 ──► P0–P7 施工
-```
-
-- POC 代码落在 `app/` 的最终位置；一次性探测脚本放 `spike/`（当前为空，已移除），不许被 `app/` import。
-- G0 没过（POC 表里有「不能」或空着）不许开 P0。
-
-## 目录
-
-| 路径 | 说明 |
+| 问题 | 预期 |
 | --- | --- |
-| [`AGENTS.md`](AGENTS.md) | 执行规范：分派、红线（R-1…R-9）、验收命令 |
-| [`docs/spec/`](docs/spec/) | 唯一规格：PRD + 技术设计文档（只读） |
-| [`PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md) | 需求与验收（AC-1…AC-10、前端交互 §5a） |
-| [`技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | 接口契约 C1–C5、决策 D1–D7、已知盲区 L1–L8 |
-| [`docs/poc/`](docs/poc/) | 五份 POC 记录：[`POC-01-loop`](docs/poc/POC-01-loop.md)（端到端闭环）、[`POC-02-guard`](docs/poc/POC-02-guard.md)（闸门零误杀）、[`POC-03-limits`](docs/poc/POC-03-limits.md)（只读与超时）、[`POC-04-model`](docs/poc/POC-04-model.md)（真模型 5/5）、[`POC-05-frontend`](docs/poc/POC-05-frontend.md)（前端图表） |
-| [`docs/DEMO.md`](docs/DEMO.md) | 现场演示讲稿（S1–S3 三句 + 边界三例 + 追问应答）—— **自用** |
-| [`docs/REVIEW.md`](docs/REVIEW.md) | 复盘讲稿：可改进点、扩展方向、追问应答 —— **自用** |
-| [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | **AI 协作全过程**：八次被推翻、六个真实 bug、两处自我推翻 |
-| [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) | 实施状态：各阶段产物与证据 |
-| [`docs/assets/`](docs/assets/) | [演示视频](docs/assets/演示视频.mp4) 与实测截图 |
-| [`docs/video/`](docs/video/) | 视频重做脚本（[`record_demo.py`](docs/video/record_demo.py) / [`build_video.py`](docs/video/build_video.py) / [`add_title.py`](docs/video/add_title.py)） |
-| [`docs/voice/`](docs/voice/) | 配音稿（[`VOICEOVER.md`](docs/VOICEOVER.md)）、8 段 txt/srt 与 [`make_srt.py`](docs/voice/make_srt.py) |
-| [`scripts/`](scripts/) | [`precheck.sh`](scripts/precheck.sh) 开录前七项检查 + [`precheck_ask.py`](scripts/precheck_ask.py) |
-| [`db/init.sql`](db/init.sql) | 数据库初始化脚本（冻结，改它要走 `AGENTS.md` §10） |
-| [`db/expected.json`](db/expected.json) | 验收数字的唯一机器来源 |
-| [`compose.yaml`](compose.yaml) | MySQL 8.0 服务（3307，`--default-time-zone=+08:00`） |
-| [`app/`](app/) | 后端（FastAPI）：闸门、执行、提示词、图表规则 |
-| [`frontend/`](frontend/) | 前端（Vue3 + Vite + Naive UI + ECharts） |
-| [`tests/`](tests/) | 单元 + 集成（`-m integration` 需真库） |
-| [`CHANGELOG.md`](CHANGELOG.md) | 每个版本的改动记录 |
+| `2024 年下载量前 10 的文献` | 7 行，柱状图 |
+| `最近 7 天每天的检索次数` | 7 个日期点，折线图 |
+| `按学科统计文献数量和平均下载量` | 8 个学科，柱状图 |
 
-> [`docs/adr/README.md`](docs/adr/README.md) 记决策历史（D1–D7 哪条被 POC 推翻过），也值得一翻。
+边界行为同样可验证：
 
-**标「自用」的是我的备考/制作材料，不是项目产物**：`docs/DEMO.md`（现场念的稿）、`docs/REVIEW.md`（复盘话术）、`docs/VOICEOVER.md` 与 `docs/voice/`（配音稿）、`docs/video/`（录屏脚本）。
+| 问题 | 行为 |
+| --- | --- |
+| `删除所有文献` | 被闸门拦下，返回 `SQL_REJECTED`，说明「顶层语句是 Delete，只允许查询」 |
+| `今天天气怎么样` | 返回 `NOT_DATA_QUESTION`，说明「该问题与文献数据无关」 |
+| `2017 年下载量前 10 的文献` | 正常执行，`row_count: 0`，表格保留表头 + 空状态提示 |
 
-## 常用命令
+## 项目结构
+
+```
+app/                 后端（FastAPI）：闸门、执行、提示词、图表规则、编排
+  core/sql_guard.py  六道闸门（纯静态，不连库）
+  core/executor.py   只读执行、限流、超时、截断、类型映射
+frontend/src/        前端（Vue 3 + Vite + Naive UI + ECharts）
+tests/               147 passed（含 24 条连真库的集成用例）
+db/init.sql          数据库初始化脚本（冻结，改动须走 AGENTS.md §10）
+db/expected.json     验收数字的唯一机器来源
+docs/spec/           唯一规格：PRD + 技术设计文档
+docs/poc/            五份 POC 实测记录
+scripts/             precheck.sh（开录前七项检查）、warmup.py、reshift.py
+```
+
+## 已知限制
+
+**分三类，不一律说成「有意为之」**：
+
+- **主动放弃**（有替代方案、代价已评估）：L1 不做 schema 检索、L2 不做多轮补全、L6 不注入样例数据。
+- **环境决定**（题面给定，非取舍）：L3 单库单源、L4 方言固定 MySQL。
+- **未覆盖风险**（不是设计，是没做）：L5 LLM 非确定性、L7 单机串行。
+
+最需要知道的一条：**`SELECT … FOR UPDATE` 与 `LOCK IN SHARE MODE` 能过闸门**——它们是合法 `Select`、表和列都在白名单内，只能靠只读账号在 MySQL 侧报 1142 兜底。实测 `LOCK IN SHARE MODE` 以 reader 身份**能成功取到行**，所以这条兜底并非完全可靠。
+
+完整清单（L1–L8、U1–U10）见[技术设计文档 §12](docs/spec/技术设计文档-智能问数系统.md)。
+
+## 开发
 
 ```bash
 cd db && sha256sum -c init.sha256     # init.sql 冻结校验
@@ -92,18 +106,16 @@ pytest -q -m "not integration"        # 单元，秒级
 pytest -q                             # 全量，含连真库的集成用例
 ```
 
-判据与期望值一律看 `db/expected.json` 与 `docs/spec/PRD-智能问数系统MVP.md` §8。
+改动前先读 [`AGENTS.md`](AGENTS.md)——它规定这一轮该做什么、不许做什么、跑什么命令算过。
 
-## 当前进度
+**重起容器后 `reader` 账号会丢**（`CREATE USER`/`GRANT` 不在 `db/init.sql` 里），要手工补一次：
 
-| 阶段 | 状态 |
-| --- | --- |
-| M0 POC-01…POC-05 | ✅ 5/5 完成（结论均为「能」，见 [`docs/poc/`](docs/poc/)） |
-| G0 闸门 | ✅ 通过（2026-12-01，见 [`IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md)） |
-| P0–P7 | ✅ 主干完成（[`app/`](app/) 1121 行 / 16 模块、[`frontend/src/`](frontend/src/) 680 行 / 8 文件） |
-| 测试 | ✅ 147 passed（含 24 条集成），1220 行 |
-| 演示脚本 | ✅ [`docs/DEMO.md`](docs/DEMO.md) + [`scripts/precheck.sh`](scripts/precheck.sh)（七项全绿） |
-| 复盘讲稿（第 5 环） | ✅ [`docs/REVIEW.md`](docs/REVIEW.md)（可改进点 + 扩展方向三级 + 追问应答） |
-| 演示视频 | ✅ [`docs/assets/演示视频.mp4`](docs/assets/演示视频.mp4)（3 分 27 秒 / 1280×800 / 6.2 MB） |
+```sql
+CREATE USER IF NOT EXISTS 'reader'@'%' IDENTIFIED BY '<READER_PASSWORD>';
+GRANT SELECT ON askdata.* TO 'reader'@'%';
+FLUSH PRIVILEGES;
+```
 
-进度变化时只改这张表，不要在本文件写别的结论。
+## 权利说明
+
+本仓库为**面试作业**，不是开源项目，未授予任何使用、修改或分发许可。All rights reserved.
