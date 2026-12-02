@@ -1,3 +1,15 @@
+## v0.8.1 — 2026-12-02
+
+### 相对时间口径钉死（修 S2 间歇性失败）
+
+- **现象**：`tests/test_e2e_real.py::test_s2_seven_days` 时红时绿，实测拿到过 8 行。
+- **根因**：提示词只规定「只能 SELECT、何时拒答」，**没有规定「最近 N 天」怎么切窗口**。模型每次在三种合理理解里随机挑一种：
+  `DATE_SUB(CURDATE(), INTERVAL 6 DAY)` → 7 行；`NOW() - INTERVAL 7 DAY` → 9 行；`DATE_SUB(CURDATE(), INTERVAL 7 DAY)` → 8 行。
+  再叠加 `db/init.sql:145` 的 13 小时随机偏移（导入于 12:53 时把 `d.n=0` 那组推到次日 01:53，库里真实存在「明天」的数据），off-by-one 就会被放大成多一行。
+- **修复**：`app/core/prompt_builder.py` 的 `RULES` 新增「相对时间口径（硬规则，不得自行发挥）」一条，钉死 N 天 / 本月 / 上月 / 今年的写法，并禁止 `NOW() - INTERVAL N DAY` 与 `CURDATE() - N DAY`，要求一律用 `CURDATE()`/`NOW()` 表达、不许写死具体日期。
+- **验证**：同一问句连跑 5 次，`row_count` 全部 7、SQL 逐字相同；「本月的检索次数」「上个月的检索次数」「最近 30 天」三种口径 SQL 均正确；`pytest -q` → **147 passed**。
+- **未改断言**：`test_s2_seven_days` 的 `== 7` 保持原样（R-5）。这次修的是让模型稳定输出正确 SQL，不是放宽验收。
+
 ## v0.7.2 — 2026-12-02
 
 ### AGENTS.md 引用范围同步（§12 要求改本文件须记原因）
