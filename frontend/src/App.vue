@@ -27,7 +27,9 @@
           />
 
           <n-spin :show="loading">
-            <template #description>正在生成 SQL 并查询数据…</template>
+            <template #description>
+              <span class="stage-text">{{ stageText }}</span>
+            </template>
 
             <n-alert v-if="error" type="error" :show-icon="false" class="error-alert">
               {{ error }}
@@ -97,6 +99,17 @@ const presets = [
 const question = ref(presets[1])
 const loading = ref(false)
 const slowHint = ref(false)
+// 分阶段文案：后端是一次性返回的，这里按经验时长推进，让等待「有进展感」。
+// 实测（2026-12-02）：热态 2.2–3.3 s，冷态 6.9 s。时间点按热态设计，冷态会停在最后一阶段。
+const STAGES = [
+  { at: 0,    text: '正在理解你的问题…' },
+  { at: 700,  text: '正在生成 SQL…' },
+  { at: 1600, text: '正在查询数据库…' },
+  { at: 2600, text: '正在整理结果与图表…' },
+]
+const stageIndex = ref(0)
+const stageText = computed(() => STAGES[Math.min(stageIndex.value, STAGES.length - 1)].text)
+let stageTimers = []
 const error = ref('')
 const data = ref(null)
 const raw = ref('')
@@ -128,6 +141,10 @@ async function ask() {
   error.value = ''
   abortController = new AbortController()
   slowTimer = setTimeout(() => { slowHint.value = true }, 15000)
+  stageIndex.value = 0
+  stageTimers = STAGES.slice(1).map((st, i) =>
+    setTimeout(() => { stageIndex.value = i + 1 }, st.at)
+  )
   try {
     const res = await askApi(question.value, undefined, { signal: abortController.signal })
     data.value = res.data
@@ -145,6 +162,9 @@ async function ask() {
     slowHint.value = false
     clearTimeout(slowTimer)
     slowTimer = null
+    stageTimers.forEach(clearTimeout)
+    stageTimers = []
+    stageIndex.value = 0
     abortController = null
   }
 }
@@ -182,6 +202,15 @@ body {
 }
 .error-alert {
   margin-top: 8px;
+}
+/* 分阶段文案：淡入，避免每 700 ms 硬切造成的闪烁感 */
+.stage-text {
+  display: inline-block;
+  animation: stage-fade 260ms ease-out;
+}
+@keyframes stage-fade {
+  from { opacity: 0.35; }
+  to   { opacity: 1; }
 }
 .ask-card,
 .meta-card,
