@@ -268,3 +268,11 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 - `tests/test_e2e_real.py::test_s1_top_downloads` 改为**按列名取值**，不再假定模型选了哪几列。
 
 **验证**：`pytest -q` → 138 passed；七句端到端回归 6 对 1 拒答（拒答原因准确）。
+
+## v0.8.0 — 演示视频（2026-12-02）
+
+- 新增 `docs/assets/演示视频.mp4`：3 分 27 秒，1280×800，H.264 + AAC，6.2 MB。八段结构：片头 + 三句主演示 + 三个边界 + 收尾讲闸门。
+- 新增 `docs/voice/`：配音稿 `VOICEOVER.md`（8 段 1045 字）、逐段文本 `seg1.txt`…`seg8.txt`、配音 `seg1.mp3`…`seg8.mp3`（edge-tts，`zh-CN-YunxiNeural`，`+8%` 语速）、字幕 `seg1.srt`…`seg8.srt`、`make_srt.py`。
+- 新增 `docs/video/`：`record_demo.py`（Playwright 无头录屏，按音频时长排节奏）、`build_video.py`（视频对齐音频 + 烧字幕）、`add_title.py`（片头标题卡）、`README.md`（重做步骤与依赖）。
+- 成片已导入剪映工程「智能问数系统演示」（`8A12D726-F1AE-4FDE-A963-352F57116E5E`），时间线 206.53 秒、1 条轨道、音频保留、未加字幕（字幕已烧进画面）。
+- 踩坑记录：libass 默认 `PlayResY=288`，`FontSize` 按此基准换算（9 ≈ 屏高 3%）；`force_style` 加 `BorderStyle=3` 才有半透明底条；`nohup npm run dev` 在 Windows 上失败（npm 是 `.cmd`），改用 `node node_modules/vite/bin/vite.js`。
