@@ -4,7 +4,7 @@
 
 ## 面试官请从这里看
 
-按顺序看这 5 个，约 30 分钟能看完：
+按顺序看这 4 个，约 25 分钟能看完：
 
 | # | 看什么 | 在哪 | 说明 |
 | --- | --- | --- | --- |
@@ -12,9 +12,10 @@
 | 2 | **需求与设计** | [`docs/spec/PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md)、[`docs/spec/技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | PRD 定验收（AC-1…AC-10），技术文档定接口契约（C1–C5）与决策（D1–D7） |
 | 3 | **五个 POC 的实测结论** | [`docs/poc/`](docs/poc/) | 每个都写了「能 / 不能」+ 命令 + 真实输出，不是「应该可以」 |
 | 4 | **AI 协作过程** | [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | 八次被推翻、六个真实 bug、两处自我推翻——包括「我把时间口径交给了模型」这类失误 |
-| 5 | **演示讲稿与复盘** | [`docs/DEMO.md`](docs/DEMO.md)、[`docs/REVIEW.md`](docs/REVIEW.md) | 现场怎么讲、被问什么、哪里会翻车 |
 
 想直接看代码：[`app/`](app/) 后端 16 个模块 1121 行，[`frontend/src/`](frontend/src/) 前端 8 个文件 680 行，[`tests/`](tests/) 147 passed。
+
+> 演示讲稿 [`docs/DEMO.md`](docs/DEMO.md) 与复盘讲稿 [`docs/REVIEW.md`](docs/REVIEW.md) 是**我自己的备考材料**（含现场话术与评分逻辑），不是给面试官看的，故不列入上表。
 
 **动手改代码前先读 `AGENTS.md`** —— 它规定这一轮该做什么、不许做什么、跑什么命令算过。
 
@@ -63,8 +64,8 @@ M0 POC ──► G0 闸门 ──► P0–P7 施工
 | [`PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md) | 需求与验收（AC-1…AC-10、前端交互 §5a） |
 | [`技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | 接口契约 C1–C5、决策 D1–D7、已知盲区 L1–L8 |
 | [`docs/poc/`](docs/poc/) | 五份 POC 记录：[`POC-01-loop`](docs/poc/POC-01-loop.md)（端到端闭环）、[`POC-02-guard`](docs/poc/POC-02-guard.md)（闸门零误杀）、[`POC-03-limits`](docs/poc/POC-03-limits.md)（只读与超时）、[`POC-04-model`](docs/poc/POC-04-model.md)（真模型 5/5）、[`POC-05-frontend`](docs/poc/POC-05-frontend.md)（前端图表） |
-| [`docs/DEMO.md`](docs/DEMO.md) | 现场演示讲稿（S1–S3 三句 + 边界三例 + 追问应答） |
-| [`docs/REVIEW.md`](docs/REVIEW.md) | 复盘讲稿：可改进点、扩展方向、追问应答 |
+| [`docs/DEMO.md`](docs/DEMO.md) | 现场演示讲稿（S1–S3 三句 + 边界三例 + 追问应答）—— **自用** |
+| [`docs/REVIEW.md`](docs/REVIEW.md) | 复盘讲稿：可改进点、扩展方向、追问应答 —— **自用** |
 | [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | **AI 协作全过程**：八次被推翻、六个真实 bug、两处自我推翻 |
 | [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) | 实施状态：各阶段产物与证据 |
 | [`docs/assets/`](docs/assets/) | [演示视频](docs/assets/演示视频.mp4) 与实测截图 |
@@ -80,6 +81,8 @@ M0 POC ──► G0 闸门 ──► P0–P7 施工
 | [`CHANGELOG.md`](CHANGELOG.md) | 每个版本的改动记录 |
 
 > [`docs/adr/README.md`](docs/adr/README.md) 记决策历史（D1–D7 哪条被 POC 推翻过），也值得一翻。
+
+**标「自用」的是我的备考/制作材料，不是项目产物**：`docs/DEMO.md`（现场念的稿）、`docs/REVIEW.md`（复盘话术）、`docs/VOICEOVER.md` 与 `docs/voice/`（配音稿）、`docs/video/`（录屏脚本）。
 
 ## 常用命令
 

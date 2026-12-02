@@ -299,3 +299,7 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 ## v0.8.3（2026-12-02）
 
 - `README.md` 目录表全部改为可点击链接（52 个链接，逐个验证文件存在）；补上 POC 五份单篇、PRD、技术设计、`IMPLEMENTATION_STATUS.md`、`compose.yaml`、`CHANGELOG.md`、`docs/adr/README.md`；删掉已移除的 `spike/` 行。
+
+## v0.8.4（2026-12-02）
+
+- 修正 README 分类错误：`docs/DEMO.md`（现场讲稿）与 `docs/REVIEW.md`（复盘话术）是自用备考材料，从「面试官请从这里看」表中移出（5 项 → 4 项）；目录表中标注「自用」，并补一段说明哪些是备考/制作材料。
