@@ -179,3 +179,38 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 - `db/init.sql`（冻结，附 `init.sha256`）、`db/expected.json`（验收常量的唯一机器来源）。
 - `docs/spec/`：PRD 与技术设计文档副本（只读）。
 - `docs/poc/POC-TEMPLATE.md`、`README.md`、`.env.example`、`.gitignore`。
+
+## v0.6.0（2026-12-02）— 跑「本月/上月」发现两处真 bug
+
+**触发**：面试题 `:97` 承诺「最近 7 天 / 本月 / 上月」类问题随时可演示，此前只测过三句示例，
+月份维度一次没跑过。补测四句后发现两处缺陷。
+
+### 修 1：`LIMIT` 被当成固定值，`前 5` 返回全表
+
+- 现象：「本月下载量最高的前 5 篇文献」返回 **40 行**（doc 全表）。
+- 根因：`sql_guard.with_limit()` 把任何 `LIMIT m` 一律覆盖成 `LIMIT 1000`；
+  叠加提示词「不要自己加 LIMIT」，模型也只写 1000。**文档、代码、测试三处一致地错**。
+- 为何此前没暴露：S1「2024 前 10」在 2024 年只有 7 篇文献，`LIMIT 10` 与 `LIMIT 1000`
+  结果都是 7 行，差异被数据掩盖。
+- 修复：`with_limit` 改为**上限语义**——`m <= n` 原样保留，`m > n` 压到 `n`，无值补 `n`。
+- 同步改：`tests/test_sql_guard.py::test_small_limit_kept`、
+  `tests/test_sql_guard_samples.py`（`test_limit_is_upper_bound`）、技术文档 §3 D1/§4.3/§5、
+  PRD FR-6、提示词规则（「前 N 必须写 LIMIT N」）。
+
+### 修 2：缺字段的问题被当成「非数据问题」
+
+- 现象：「上个月每个学科的文献数量」返回 `NOT_DATA_QUESTION`，用户看不出缺什么。
+- 根因两层：① 提示词没有「维度不存在怎么办」的规则，模型拿 `publish_year = 2026` 硬凑出 0 行；
+  ② `ask.py` 把所有 `success:false` 硬编码成 `NOT_DATA_QUESTION`，模型给的原因被丢弃。
+- 修复：① 提示词加「缺字段才拒答」并给正反两个例子（区分「维度缺失→拒答」与
+  「没月份但能答→照常出 SQL + assumed 说明」）；② 把模型给的 `message` 透传到 `detail`。
+- 契约不变：错误码仍是 5 个（`NOT_DATA_QUESTION` 同时覆盖「非数据问题」与「维度缺失」，
+  真实原因在 `detail`）。
+
+### 附带
+
+- `/api/health` 的 `demo_data` 由常量 `false` 改为**真检测**（数 `search_log` 的日期点，
+  ≥5 个为 true）；新增 `tests/test_health_demo_data.py`（2 条集成用例）。
+- `tests/test_e2e_real.py::test_s1_top_downloads` 改为**按列名取值**，不再假定模型选了哪几列。
+
+**验证**：`pytest -q` → 138 passed；七句端到端回归 6 对 1 拒答（拒答原因准确）。

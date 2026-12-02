@@ -51,19 +51,32 @@ def strip_semicolons(sql: str) -> str:
 
 
 def with_limit(sql: str, n: int) -> tuple[str, bool]:
-    """在最外层设 LIMIT；返回 (新 SQL, 是否把更大的值压小)。"""
+    """在最外层设 LIMIT 上限；返回 (新 SQL, 是否发生了改写)。
+
+    语义是「上限」不是「固定值」：
+    - 没写 LIMIT → 补 `n`；
+    - 写了 `LIMIT m` 且 `m <= n` → **原样保留**（用户要「前 5」就给 5 条）；
+    - 写了 `LIMIT m` 且 `m > n` → 压到 `n`，并标记改写（防爆内存的兜底）。
+
+    早先的实现把任何 LIMIT 都覆盖成 `n`，导致「前 10」返回全表——2024 年只有 7 篇
+    文献时看不出来，换成 `doc` 全表（40 行）才暴露。
+    """
     expr = sqlglot.parse_one(sql, read=DIALECT)
-    clamped = False
     limit = expr.args.get("limit")
     if limit is None:
-        expr = expr.limit(n)
-        return expr.sql(dialect=DIALECT), False
+        return expr.limit(n).sql(dialect=DIALECT), False
+
     old = limit.expression
-    # C3 原文：最外层 LIMIT 一律设成上限（`expr.limit()` 是覆盖语义，别指望保留原值）
-    if not (isinstance(old, exp.Literal) and old.is_int and int(old.this) == n):
-        clamped = True
+    # 非字面量（如 `LIMIT ?`）无法比较大小，按上限压平，保守处理。
+    if not (isinstance(old, exp.Literal) and old.is_int):
+        expr.set("limit", exp.Limit(expression=exp.Literal.number(n)))
+        return expr.sql(dialect=DIALECT), True
+
+    if int(old.this) <= n:
+        return expr.sql(dialect=DIALECT), False
+
     expr.set("limit", exp.Limit(expression=exp.Literal.number(n)))
-    return expr.sql(dialect=DIALECT), clamped
+    return expr.sql(dialect=DIALECT), True
 
 
 def check(sql: str, snapshot: SchemaSnapshot) -> GuardResult:

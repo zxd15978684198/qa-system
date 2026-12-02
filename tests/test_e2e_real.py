@@ -36,12 +36,21 @@ def _ask(client, question: str) -> dict:
 
 
 def test_s1_top_downloads(client):
-    """S1：2024 年下载量前 10 —— 实际 7 篇，首行 3300。"""
+    """S1：2024 年下载量前 10 —— 实际 7 篇，下载量序列降序。
+
+    断言按列名取值，不假定模型选了哪几列、列顺序如何：模型可能只给
+    `title, downloads`，也可能给 `title, authors, subject, downloads`。
+    """
     body = _ask(client, "2024 年下载量前 10 的文献")
     assert body["ok"] is True, body
     assert body["row_count"] == EXPECTED["acceptance"]["S1"]["row_count"] == 7
-    assert body["rows"][0][1] == EXPECTED["acceptance"]["S1"]["top_downloads"][0] == 3300
     assert body["chart"]["type"] in ("bar", "table")
+
+    names = [c["name"] for c in body["columns"]]
+    assert "downloads" in names, f"结果里没有 downloads 列：{names}"
+    idx = names.index("downloads")
+    got = [row[idx] for row in body["rows"]]
+    assert got == EXPECTED["acceptance"]["S1"]["top_downloads"], got
 
 
 def test_s2_seven_days(client):

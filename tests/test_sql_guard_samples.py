@@ -128,7 +128,8 @@ def test_pass(sql: str) -> None:
     assert result.ok, f"误杀：{sql}（{result.reason}: {result.detail}）"
     limit = sqlglot.parse_one(result.sql, read=sql_guard.DIALECT).args.get("limit")
     assert limit is not None, f"放行后没有最外层 LIMIT：{result.sql}"
-    assert int(limit.expression.this) == ROW_LIMIT, f"最外层 LIMIT 不是上限：{result.sql}"
+    # 语义是「上限」：原 SQL 自带更小的 LIMIT 时保留原值，只要求不超过上限。
+    assert int(limit.expression.this) <= ROW_LIMIT, f"最外层 LIMIT 超过上限：{result.sql}"
 
 
 @pytest.mark.parametrize("sql,reason", REJECT_SAMPLES, ids=REJECT_IDS)
@@ -143,22 +144,27 @@ def test_reject(sql: str, reason: str | None) -> None:
         assert result.reason == reason, f"{sql} 期望 {reason}，实际 {result.reason}"
 
 
+# (SQL, 期望的最终 LIMIT, 期望 clamped)：上限语义，小值保留、大值压低、无值补上限。
 LIMIT_CASES = [
-    ("SELECT title FROM doc LIMIT 5", True),
-    ("SELECT title FROM doc LIMIT 10", True),
-    ("SELECT title FROM doc LIMIT 5000", True),
-    ("SELECT title FROM doc LIMIT 1000", False),
-    ("SELECT title FROM doc", False),
+    ("SELECT title FROM doc LIMIT 5", 5, False),
+    ("SELECT title FROM doc LIMIT 10", 10, False),
+    ("SELECT title FROM doc LIMIT 5000", ROW_LIMIT, True),
+    ("SELECT title FROM doc LIMIT 1000", ROW_LIMIT, False),
+    ("SELECT title FROM doc", ROW_LIMIT, False),
 ]
 
 
-@pytest.mark.parametrize("sql,clamped", LIMIT_CASES, ids=[f"L{i:02d}" for i in range(1, len(LIMIT_CASES) + 1)])
-def test_limit_rewritten_to_row_limit(sql: str, clamped: bool) -> None:
-    """C3：最外层 LIMIT 一律设成上限；原值不同则 clamped 为真。"""
+@pytest.mark.parametrize(
+    "sql,expected,clamped",
+    LIMIT_CASES,
+    ids=[f"L{i:02d}" for i in range(1, len(LIMIT_CASES) + 1)],
+)
+def test_limit_is_upper_bound(sql: str, expected: int, clamped: bool) -> None:
+    """LIMIT 是上限不是固定值：「前 5」必须还是 5，只有超过上限才压低。"""
     result = sql_guard.check(sql, snapshot())
     assert result.ok, f"{sql} 应当放行（{result.reason}: {result.detail}）"
     assert result.clamped is clamped, f"{sql} 期望 clamped={clamped}，实际 {result.clamped}"
-    assert result.sql.upper().rstrip().endswith(f"LIMIT {ROW_LIMIT}"), result.sql
+    assert result.sql.upper().rstrip().endswith(f"LIMIT {expected}"), result.sql
 
 
 def test_business_sql_tables_reported() -> None:

@@ -70,13 +70,10 @@ def ask(req: AskRequest, request: Request) -> dict:
         return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried, question=req.question)
 
     if not payload.get("success"):
-        return _error(
-            "NOT_DATA_QUESTION",
-            str(payload.get("message") or "模型判定为非数据问题"),
-            started,
-            retried,
-            question=req.question,
-        )
+        # 契约只有 5 个错误码，`NOT_DATA_QUESTION` 覆盖了「非数据问题」与「维度缺失」两种情况；
+        # 真实原因必须落在 detail 里，否则用户看到「不是数据问题」却不知道缺什么字段。
+        reason = str(payload.get("message") or "模型判定为非数据问题")
+        return _error("NOT_DATA_QUESTION", reason, started, retried, question=req.question)
 
     sql = str(payload.get("sql") or "")
     guard = sql_guard.check(sql, snapshot)
@@ -105,7 +102,8 @@ def ask(req: AskRequest, request: Request) -> dict:
             except llm_client.ModelOutputInvalid as exc:
                 return _error("MODEL_OUTPUT_INVALID", str(exc), started, retried, question=req.question)
             if not payload.get("success"):
-                return _error("NOT_DATA_QUESTION", "修正后模型判定为非数据问题", started, retried, question=req.question)
+                reason = str(payload.get("message") or "修正后模型判定为非数据问题")
+                return _error("NOT_DATA_QUESTION", reason, started, retried, question=req.question)
             guard = sql_guard.check(str(payload.get("sql") or ""), snapshot)
             if not guard.ok:
                 return _error("SQL_REJECTED", guard.detail, started, retried, guard.reason, req.question)
