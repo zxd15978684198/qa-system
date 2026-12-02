@@ -329,3 +329,19 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
   不是源字段，拼进标签属内部表示泄漏；`AVG(downloads)` 的 `平均·下载量` 保留（它确实有源字段）。
 - 同步改 `tests/test_executor_labels.py` 两处断言与 PRD `:332`/`:346` 的描述（经用户确认，走 AGENTS §10 第 1 条）。
 - `pytest -q` → 147 passed。
+
+## v0.8.7（2026-12-02）
+
+界面中文化：meta 卡与调试区不再直接暴露英文字段名。
+
+- `frontend/src/App.vue` 的 meta 卡：`brief/assumed/elapsed_ms/row_count/truncated/chart`
+  改为 `理解/假设/耗时/行数/已截断/图表`；`chart: line` 改为 `图表：折线图`（新增 `CHART_NAMES` 映射）；
+  `truncated` 由 `true/false` 改为 `是/否`，耗时补 ` ms` 单位。
+- `frontend/src/components/DebugBar.vue`：
+  - 字段区标签改为「中文 + 小字灰体原始字段名」（如 `耗时 elapsed_ms`），
+    既好看又能和接口 JSON 对上；`retried` 由 `false` 改为 `否`，`true` 改为「是（自修复一次）」。
+  - 原始响应 JSON 改为 `JSON.stringify(…, null, 2)` 缩进渲染，此前是挤成一行的原文；
+    并默认折叠、显示字节数，点「展开」才渲染（避免长 JSON 撑高页面）。
+- 设计取舍：**保留原始字段名的小字标注**，因为 PRD FR-9 要求调试信息可自证
+  （面试官要能确认界面上的数字确实来自后端响应，而不是前端写死）。
+- `pytest -q` → 147 passed（本次仅改前端，后端未动）。

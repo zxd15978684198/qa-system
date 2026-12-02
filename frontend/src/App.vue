@@ -38,13 +38,13 @@
             <template v-if="data">
               <n-card class="meta-card" :bordered="false" size="small">
                 <n-space vertical :size="4">
-                  <n-text><b>brief：</b>{{ data.brief || '（空）' }}</n-text>
-                  <n-text depth="2"><b>assumed：</b>{{ assumedText }}</n-text>
+                  <n-text><b>理解：</b>{{ data.brief || '（空）' }}</n-text>
+                  <n-text depth="2"><b>假设：</b>{{ assumedText }}</n-text>
                   <n-space :size="16" wrap>
-                    <n-text depth="2"><b>elapsed_ms：</b>{{ data.elapsed_ms }}</n-text>
-                    <n-text depth="2"><b>row_count：</b>{{ data.row_count }}</n-text>
-                    <n-text depth="2"><b>truncated：</b>{{ String(data.truncated) }}</n-text>
-                    <n-tag size="small" :bordered="false" type="info">chart: {{ chart.type }}</n-tag>
+                    <n-text depth="2"><b>耗时：</b>{{ data.elapsed_ms }} ms</n-text>
+                    <n-text depth="2"><b>行数：</b>{{ data.row_count }}</n-text>
+                    <n-text depth="2"><b>已截断：</b>{{ data.truncated ? '是' : '否' }}</n-text>
+                    <n-tag size="small" :bordered="false" type="info">图表：{{ chartName }}</n-tag>
                   </n-space>
                 </n-space>
               </n-card>
@@ -119,6 +119,10 @@ let abortController = null
 let slowTimer = null
 
 const chart = computed(() => normalizeChart(data.value && data.value.chart))
+
+// 图表类型的中文名（页面上不出现 line/bar 这类英文）
+const CHART_NAMES = { line: '折线图', bar: '柱状图', metric: '指标', table: '表格' }
+const chartName = computed(() => CHART_NAMES[chart.value.type] || chart.value.type)
 
 const assumedText = computed(() => {
   const a = data.value && data.value.assumed
