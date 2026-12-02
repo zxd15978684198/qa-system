@@ -295,3 +295,7 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 - `docs/IMPLEMENTATION_STATUS.md` 更新到完成态：施工 P0–P7 ✅、新增 06 补测试与前端重构 ✅、07 演示材料 ✅；`demo_data` 证据改为 `true`；删除过时的「下一步」段。
 - `docs/AI-Coding-过程记录.md` 纳入仓库（`docs/` 下），文档内相对路径改为 `docs/spec/` 前缀。
 - `README.md` 新增「面试官请从这里看」五入口表。
+
+## v0.8.3（2026-12-02）
+
+- `README.md` 目录表全部改为可点击链接（52 个链接，逐个验证文件存在）；补上 POC 五份单篇、PRD、技术设计、`IMPLEMENTATION_STATUS.md`、`compose.yaml`、`CHANGELOG.md`、`docs/adr/README.md`；删掉已移除的 `spike/` 行。

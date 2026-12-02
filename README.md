@@ -51,28 +51,35 @@ FLUSH PRIVILEGES;
 M0 POC ──► G0 闸门 ──► P0–P7 施工
 ```
 
-- POC 代码落在 `app/` 的最终位置；一次性探测脚本放 `spike/`，可整删，不许被 `app/` import。
+- POC 代码落在 `app/` 的最终位置；一次性探测脚本放 `spike/`（当前为空，已移除），不许被 `app/` import。
 - G0 没过（POC 表里有「不能」或空着）不许开 P0。
 
 ## 目录
 
 | 路径 | 说明 |
 | --- | --- |
-| `AGENTS.md` | 执行规范：分派、红线、验收命令 |
-| `docs/spec/` | 唯一规格：PRD + 技术设计文档（只读） |
-| `docs/poc/` | 五份 POC 记录，`POC-TEMPLATE.md` 是模板 |
-| `docs/DEMO.md` | 现场演示讲稿（S1–S3 三句 + 边界三例 + 追问应答） |
-| `docs/REVIEW.md` | 复盘讲稿：可改进点、扩展方向、追问应答 |
-| `docs/assets/` | 演示视频与实测截图 |
-| `docs/video/` | 视频重做脚本（`record_demo.py` / `build_video.py` / `add_title.py`） |
-| `docs/voice/` | 配音稿、8 段 mp3 与字幕（`make_srt.py`） |
-| `scripts/` | `precheck.sh` 开录前七项检查 + `precheck_ask.py` |
-| `db/init.sql` | 数据库初始化脚本（冻结，改它要走 `AGENTS.md` §10） |
-| `db/expected.json` | 验收数字的唯一机器来源 |
-| `spike/` | 一次性探测脚本，可删 |
-| `app/` | 后端（FastAPI）：闸门、执行、提示词、图表规则 |
-| `frontend/` | 前端（Vue3 + Vite + Naive UI + ECharts） |
-| `tests/` | 单元 + 集成（`-m integration` 需真库） |
+| [`AGENTS.md`](AGENTS.md) | 执行规范：分派、红线（R-1…R-9）、验收命令 |
+| [`docs/spec/`](docs/spec/) | 唯一规格：PRD + 技术设计文档（只读） |
+| [`PRD-智能问数系统MVP.md`](docs/spec/PRD-智能问数系统MVP.md) | 需求与验收（AC-1…AC-10、前端交互 §5a） |
+| [`技术设计文档-智能问数系统.md`](docs/spec/技术设计文档-智能问数系统.md) | 接口契约 C1–C5、决策 D1–D7、已知盲区 L1–L8 |
+| [`docs/poc/`](docs/poc/) | 五份 POC 记录：[`POC-01-loop`](docs/poc/POC-01-loop.md)（端到端闭环）、[`POC-02-guard`](docs/poc/POC-02-guard.md)（闸门零误杀）、[`POC-03-limits`](docs/poc/POC-03-limits.md)（只读与超时）、[`POC-04-model`](docs/poc/POC-04-model.md)（真模型 5/5）、[`POC-05-frontend`](docs/poc/POC-05-frontend.md)（前端图表） |
+| [`docs/DEMO.md`](docs/DEMO.md) | 现场演示讲稿（S1–S3 三句 + 边界三例 + 追问应答） |
+| [`docs/REVIEW.md`](docs/REVIEW.md) | 复盘讲稿：可改进点、扩展方向、追问应答 |
+| [`docs/AI-Coding-过程记录.md`](docs/AI-Coding-过程记录.md) | **AI 协作全过程**：八次被推翻、六个真实 bug、两处自我推翻 |
+| [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) | 实施状态：各阶段产物与证据 |
+| [`docs/assets/`](docs/assets/) | [演示视频](docs/assets/演示视频.mp4) 与实测截图 |
+| [`docs/video/`](docs/video/) | 视频重做脚本（[`record_demo.py`](docs/video/record_demo.py) / [`build_video.py`](docs/video/build_video.py) / [`add_title.py`](docs/video/add_title.py)） |
+| [`docs/voice/`](docs/voice/) | 配音稿（[`VOICEOVER.md`](docs/VOICEOVER.md)）、8 段 txt/srt 与 [`make_srt.py`](docs/voice/make_srt.py) |
+| [`scripts/`](scripts/) | [`precheck.sh`](scripts/precheck.sh) 开录前七项检查 + [`precheck_ask.py`](scripts/precheck_ask.py) |
+| [`db/init.sql`](db/init.sql) | 数据库初始化脚本（冻结，改它要走 `AGENTS.md` §10） |
+| [`db/expected.json`](db/expected.json) | 验收数字的唯一机器来源 |
+| [`compose.yaml`](compose.yaml) | MySQL 8.0 服务（3307，`--default-time-zone=+08:00`） |
+| [`app/`](app/) | 后端（FastAPI）：闸门、执行、提示词、图表规则 |
+| [`frontend/`](frontend/) | 前端（Vue3 + Vite + Naive UI + ECharts） |
+| [`tests/`](tests/) | 单元 + 集成（`-m integration` 需真库） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 每个版本的改动记录 |
+
+> [`docs/adr/README.md`](docs/adr/README.md) 记决策历史（D1–D7 哪条被 POC 推翻过），也值得一翻。
 
 ## 常用命令
 
@@ -88,12 +95,12 @@ pytest -q                             # 全量，含连真库的集成用例
 
 | 阶段 | 状态 |
 | --- | --- |
-| M0 POC-01…POC-05 | ✅ 5/5 完成（结论均为「能」） |
-| G0 闸门 | ✅ 通过（2026-12-01） |
-| P0–P7 | ✅ 主干完成（`app/` 1121 行 / 16 模块、`frontend/src/` 680 行 / 8 文件） |
+| M0 POC-01…POC-05 | ✅ 5/5 完成（结论均为「能」，见 [`docs/poc/`](docs/poc/)） |
+| G0 闸门 | ✅ 通过（2026-12-01，见 [`IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md)） |
+| P0–P7 | ✅ 主干完成（[`app/`](app/) 1121 行 / 16 模块、[`frontend/src/`](frontend/src/) 680 行 / 8 文件） |
 | 测试 | ✅ 147 passed（含 24 条集成），1220 行 |
-| 演示脚本 | ✅ `docs/DEMO.md` + `scripts/precheck.sh`（七项全绿） |
-| 复盘讲稿（第 5 环） | ✅ `docs/REVIEW.md`（可改进点 + 扩展方向三级 + 追问应答） |
-| 演示视频 | ✅ `docs/assets/演示视频.mp4`（3 分 27 秒 / 1280×800 / 6.2 MB） |
+| 演示脚本 | ✅ [`docs/DEMO.md`](docs/DEMO.md) + [`scripts/precheck.sh`](scripts/precheck.sh)（七项全绿） |
+| 复盘讲稿（第 5 环） | ✅ [`docs/REVIEW.md`](docs/REVIEW.md)（可改进点 + 扩展方向三级 + 追问应答） |
+| 演示视频 | ✅ [`docs/assets/演示视频.mp4`](docs/assets/演示视频.mp4)（3 分 27 秒 / 1280×800 / 6.2 MB） |
 
 进度变化时只改这张表，不要在本文件写别的结论。
