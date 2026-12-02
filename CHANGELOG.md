@@ -288,3 +288,10 @@ POC-01 跑通端到端最小闭环，`app/` 从空目录变成一条能跑的链
 - 新增 `docs/video/`：`record_demo.py`（Playwright 无头录屏，按音频时长排节奏）、`build_video.py`（视频对齐音频 + 烧字幕）、`add_title.py`（片头标题卡）、`README.md`（重做步骤与依赖）。
 - 成片已导入剪映工程「智能问数系统演示」（`8A12D726-F1AE-4FDE-A963-352F57116E5E`），时间线 206.53 秒、1 条轨道、音频保留、未加字幕（字幕已烧进画面）。
 - 踩坑记录：libass 默认 `PlayResY=288`，`FontSize` 按此基准换算（9 ≈ 屏高 3%）；`force_style` 加 `BorderStyle=3` 才有半透明底条；`nohup npm run dev` 在 Windows 上失败（npm 是 `.cmd`），改用 `node node_modules/vite/bin/vite.js`。
+
+## v0.8.2（2026-12-02）
+
+- 仓库整理：`.idea/` 与 `docs/voice/*.mp3` 移出跟踪（本地保留），`.gitignore` 补 mp3 规则。
+- `docs/IMPLEMENTATION_STATUS.md` 更新到完成态：施工 P0–P7 ✅、新增 06 补测试与前端重构 ✅、07 演示材料 ✅；`demo_data` 证据改为 `true`；删除过时的「下一步」段。
+- `docs/AI-Coding-过程记录.md` 纳入仓库（`docs/` 下），文档内相对路径改为 `docs/spec/` 前缀。
+- `README.md` 新增「面试官请从这里看」五入口表。

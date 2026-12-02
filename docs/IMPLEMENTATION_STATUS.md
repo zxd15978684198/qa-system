@@ -9,24 +9,26 @@
 | --- | --- | --- | --- |
 | 01 规范 | ✅ 完成 | `AGENTS.md`、`docs/adr/README.md` | — |
 | 02 审计 | ⏭ 跳过 | 无（无参考源码，对标结论见技术文档 §13） | — |
-| 03 设计 | ✅ 完成 | `docs/spec/技术设计文档-智能问数系统.md`（485 行） | — |
+| 03 设计 | ✅ 完成 | `docs/spec/技术设计文档-智能问数系统.md`（497 行） | — |
 | 04 POC 计划 | ✅ 完成 | `docs/poc/Phase0_PoC_Plan.md` | — |
 | 04 POC 执行 | ✅ 完成（5/5） | 五份 `docs/poc/POC-0*.md` | — |
 | G0 闸门 | ✅ 通过（2026-12-01） | 见下方 G0 打勾表 | — |
-| 05 施工 P0–P7 | 🟡 进行中（P0–P7 主干已通，见下） | `app/`（15 个模块）、`frontend/`（8 个文件） | 无 |
+| 05 施工 P0–P7 | ✅ 完成 | `app/`（16 个模块 / 1121 行）、`frontend/src/`（8 个文件 / 680 行） | — |
+| 06 补测试与前端重构 | ✅ 完成 | 147 passed（含 24 条集成） | — |
+| 07 演示材料 | ✅ 完成 | `docs/DEMO.md`、`docs/REVIEW.md`、`docs/assets/演示视频.mp4` | — |
 
 ## 施工进度（P0–P7）
 
 | 步 | 状态 | 证据 |
 | --- | --- | --- |
-| P0 compose + 只读账号 + `/api/health` | ✅ | `curl /api/health` → `{"db":true,"model":true,"demo_data":false}` |
+| P0 compose + 只读账号 + `/api/health` | ✅ | `curl /api/health` → `{"db":true,"model":true,"demo_data":true}`（`demo_data` 按 `MIN_DEMO_DAYS=5` 真检测） |
 | P1 `SchemaProvider` | ✅ | 启动期读 25 字段；`schema_labels.py` 25 条中文标签 |
 | P2 `sql_guard` 六道闸门 | ✅ | `tests/test_sql_guard.py` + `test_sql_guard_samples.py`（44 条样本 0 误杀 0 漏杀） |
 | P3 `prompt_builder` + `llm_client` | ✅ | `app/core/prompt_builder.py`；POC-04 真模型 5/5 |
 | P4 `executor` | ✅ | `tests/test_executor_limits.py`（3024 / 1142 / 截断 / 类型映射） |
-| P5 `/api/ask` 编排 + 自修复一次 | ✅ | 三句端到端 7/7/8 行；`retried` 字段在响应里 |
+| P5 `/api/ask` 编排 + 自修复一次 | ✅ | 三句端到端 7/7/8 行；`retried` 字段在响应里；`pytest -q` 147 passed |
 | P6 `chart_selector` | ✅ | 三句分别得 bar / line / bar |
-| P7 前端四件 | ✅ | `npm run build` 通过；Playwright 实测折线图与柱状图渲染正常 |
+| P7 前端四件 | ✅ | `npm run build` 通过（1,854 kB）；Playwright 实测四种 `chart.type` 渲染正确、三档响应式无横向溢出 |
 
 ## POC 进度
 
@@ -54,19 +56,10 @@
 
 ## 阻塞清单
 
-| 阻塞项 | 影响 | 需要的动作 |
-| --- | --- | --- |
-| `.env` 未填模型 key | 只阻塞 POC-04 | 用户提供 key（A6 假设）；`STUB_MODE=1` 下 POC-01/02/03/05 全部可做 |
+当前无阻塞。
 
-## 下一步
+历史阻塞（已解除）：`.env` 未填模型 key → 用户提供后 POC-04 已跑通 5/5。
 
-1. POC-02：用真实样本（含别名、CTE、`UNION` 与 6 类恶意 SQL）把 `sql_guard` 打出 0 误杀 0 漏杀；
-2. POC-03：真实 `executor` 拿 3024 与 1142；
-3. POC-05：vite + 图表；
-4. POC-04：等 key；
-5. 五份记录齐 → 过 G0 → 开 P0。
-
-另：`docs/spec/技术设计文档-智能问数系统.md` §2.2/§2.3/§4.3 需要回填 POC-01 发现的三条（字符集、端口、别名引用），**文档只读，等用户确认**。
 
 ## 更新纪律
 

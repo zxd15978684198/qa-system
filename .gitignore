@@ -8,3 +8,6 @@ docs/video/raw/
 docs/video/tmp/
 .idea/
 docs/video/*.mp4
+
+# 配音中间产物（视频已合成，mp3 不必入库）
+docs/voice/*.mp3
