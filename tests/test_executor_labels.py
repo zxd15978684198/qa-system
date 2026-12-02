@@ -22,7 +22,7 @@ def labels(sql: str, names: list[str]) -> list[str]:
 
 
 def test_count_star_gets_count_label():
-    assert labels("SELECT COUNT(*) AS c FROM search_log", ["c"]) == ["数量·*"]
+    assert labels("SELECT COUNT(*) AS c FROM search_log", ["c"]) == ["数量"]
 
 
 def test_date_function_keeps_source_column_label():
@@ -42,7 +42,7 @@ def test_plain_column_still_uses_label_for():
 def test_mixed_select_all_labeled():
     sql = "SELECT subject, COUNT(*) AS doc_count, AVG(downloads) AS avg_downloads FROM doc GROUP BY subject"
     got = labels(sql, ["subject", "doc_count", "avg_downloads"])
-    assert got == ["学科", "数量·*", "平均·下载量"]
+    assert got == ["学科", "数量", "平均·下载量"]
 
 
 def test_nested_round_avg_is_unwrapped():

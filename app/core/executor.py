@@ -89,7 +89,10 @@ def _label_for_expression(node, snapshot: SchemaSnapshot | None) -> str | None:
     func_name = inner.sql_name() if hasattr(inner, "sql_name") else type(inner).__name__
     src = _source_column(inner.this)
     if func_name in _AGG_LABEL and src:
-        src_label = "*" if src == "*" else _label_for(src, snapshot)
+        # COUNT(*) 没有源字段，直接用聚合词（「数量」），不拼「·*」
+        if src == "*":
+            return _AGG_LABEL[func_name]
+        src_label = _label_for(src, snapshot)
         return f"{_AGG_LABEL[func_name]}·{src_label}"
     # 外层函数包着聚合/日期函数（如 ROUND(AVG(x),2)、YEAR(DATE(t)））→ 剥一层再认
     wrapped = getattr(inner, "this", None)
@@ -97,7 +100,9 @@ def _label_for_expression(node, snapshot: SchemaSnapshot | None) -> str | None:
         wname = wrapped.sql_name()
         wsrc = _source_column(wrapped.this)
         if wname in _AGG_LABEL and wsrc:
-            src_label = "*" if wsrc == "*" else _label_for(wsrc, snapshot)
+            if wsrc == "*":
+                return _AGG_LABEL[wname]
+            src_label = _label_for(wsrc, snapshot)
             return f"{_AGG_LABEL[wname]}·{src_label}"
     if isinstance(inner, (sqlglot.exp.TsOrDsToDate, sqlglot.exp.Year)):
         src_col = _source_column(inner.this)

@@ -56,6 +56,11 @@ function buildOption(type) {
   const yIndex = yi >= 0 ? yi : 1
   const xs = props.rows.map((r) => String(r[xIndex]))
   const ys = props.rows.map((r) => Number(r[yIndex]))
+  // 轴名取列的中文标签（后端已推导），没标签时退回原名；两者都没有就留空
+  const xCol = props.columns[xIndex]
+  const yCol = props.columns[yIndex]
+  const xName = (xCol && (xCol.label || xCol.name)) || ''
+  const yName = (yCol && (yCol.label || yCol.name)) || ''
 
   return {
     title: {
@@ -64,13 +69,23 @@ function buildOption(type) {
       textStyle: { fontSize: 14, fontWeight: 'normal' }
     },
     tooltip: { trigger: 'axis' },
-    grid: { left: 64, right: 32, top: 52, bottom: 64 },
+    grid: { left: 72, right: 32, top: 52, bottom: 84 },
     xAxis: {
       type: 'category',
       data: xs,
+      name: xName,
+      nameLocation: 'middle',
+      nameGap: 64,
+      nameTextStyle: { color: '#888', fontSize: 12 },
       axisLabel: { rotate: xs.length > 5 ? 30 : 0 }
     },
-    yAxis: { type: 'value' },
+    yAxis: {
+      type: 'value',
+      name: yName,
+      nameLocation: 'middle',
+      nameGap: 52,
+      nameTextStyle: { color: '#888', fontSize: 12 }
+    },
     series: [
       {
         type,
